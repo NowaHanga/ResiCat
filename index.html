@@ -331,8 +331,8 @@
         <div class="modal-content" onclick="event.stopPropagation()">
             <h3>Jak skanować rezystory?</h3>
             <ul>
-                <li><strong>Tryb AUTO:</strong> Skieruj kamerę na rezystor – aplikacja wykryje paski i po 1 sekundzie automatycznie wykona pomiar.</li>
-                <li><strong>Tryb MANUAL:</strong> Wykadruj rezystor i kliknij zielony przycisk migawki.</li>
+                <li><strong>Tryb AUTO:</strong> Skieruj kamerę na rezystor – aplikacja automatycznie wychwyci paski i zrobi pomiar.</li>
+                <li><strong>Tryb MANUAL:</strong> Wykadruj rezystor i kliknij zielony przycisk migawki na dole.</li>
                 <li><strong>Oświetlenie:</strong> Włącz latarkę przyciskiem na górze, jeśli jest ciemno.</li>
             </ul>
             <button class="close-btn" onclick="toggleModal()">Rozumiem</button>
@@ -354,7 +354,7 @@
         </h1>
         
         <div class="mode-selector">
-            <button id="btn-auto" class="mode-btn active" onclick="setMode('auto')">Auto (1s)</button>
+            <button id="btn-auto" class="mode-btn active" onclick="setMode('auto')">Auto</button>
             <button id="btn-manual" class="mode-btn" onclick="setMode('manual')">Manual</button>
         </div>
     </header>
@@ -455,14 +455,14 @@
         ];
 
         const COLOR_VALUES = {
-            "Czarny": { digit: 0, mult: 1, tempCoeff: 250 },
-            "Brązowy": { digit: 1, mult: 10, tol: 1, tempCoeff: 100 },
-            "Czerwony": { digit: 2, mult: 100, tol: 2, tempCoeff: 50 },
-            "Pomarańczowy": { digit: 3, mult: 1000, tempCoeff: 15 },
-            "Żółty": { digit: 4, mult: 10000, tempCoeff: 25 },
-            "Zielony": { digit: 5, mult: 100000, tol: 0.5, tempCoeff: 20 },
-            "Niebieski": { digit: 6, mult: 1000000, tol: 0.25, tempCoeff: 10 },
-            "Fioletowy": { digit: 7, mult: 10000000, tol: 0.1, tempCoeff: 5 },
+            "Czarny": { digit: 0, mult: 1 },
+            "Brązowy": { digit: 1, mult: 10, tol: 1 },
+            "Czerwony": { digit: 2, mult: 100, tol: 2 },
+            "Pomarańczowy": { digit: 3, mult: 1000 },
+            "Żółty": { digit: 4, mult: 10000 },
+            "Zielony": { digit: 5, mult: 100000, tol: 0.5 },
+            "Niebieski": { digit: 6, mult: 1000000, tol: 0.25 },
+            "Fioletowy": { digit: 7, mult: 10000000, tol: 0.1 },
             "Szary": { digit: 8, mult: 100000000, tol: 0.05 },
             "Złoty": { mult: 0.1, tol: 5 },
             "Srebrny": { mult: 0.01, tol: 10 }
@@ -470,11 +470,11 @@
 
         let session = null;     
         let isScanning = false; 
-        let autoHoldStartTime = null; 
         let mediaStream = null;
         let torchOn = false;
         let currentMode = 'auto'; 
         let latestDetections = [];
+        let stableFramesCount = 0; // Licznik stabilnych klatek dla trybu Auto
 
         const video = document.getElementById('webcam');
         const frozenCanvas = document.getElementById('frozen-frame');
@@ -488,10 +488,15 @@
 
         function setMode(mode) {
             currentMode = mode;
-            autoHoldStartTime = null;
+            stableFramesCount = 0;
             document.getElementById('btn-auto').classList.toggle('active', mode === 'auto');
             document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
-            setSearchingUI();
+            
+            if (!isScanning) {
+                resetScanner();
+            } else {
+                setSearchingUI();
+            }
         }
 
         async function initApp() {
@@ -594,31 +599,29 @@
                     const output = results[session.outputNames[0]].data;
                     const dims = results[session.outputNames[0]].dims;
 
-                    const detections = parseYOLOv8Output(output, dims, 0.25); 
+                    const detections = parseYOLOv8Output(output, dims, 0.22); 
                     const colorDetections = detections.filter(d => d.label !== "Rezystor");
                     
                     latestDetections = colorDetections;
 
                     if (currentMode === 'auto') {
-                        // Jeśli model wykryje co najmniej 2 paski, uruchamiamy krótkie odliczanie
+                        // Jeśli model widzi paski (co najmniej 2), budujemy stabilizację klatek
                         if (colorDetections.length >= 2) {
                             colorDetections.sort((a, b) => a.x - b.x);
-                            
-                            if (!autoHoldStartTime) {
-                                autoHoldStartTime = Date.now();
-                            } else {
-                                const elapsed = Date.now() - autoHoldStartTime;
-                                const timeLeft = Math.max(0, ((1000 - elapsed) / 1000)).toFixed(1);
-                                document.getElementById('status-label').innerText = `ZAPIS (${timeLeft}s)`;
+                            stableFramesCount++;
+                            document.getElementById('status-label').innerText = `ŁAPIĘ (${stableFramesCount}/4)`;
 
-                                if (elapsed >= 1000) {
-                                    await handleResistorFound(colorDetections);
-                                    return;
-                                }
+                            // Po 4 stabilnych klatkach (ok. 0.6 sekundy) automatycznie robimy zdjęcie
+                            if (stableFramesCount >= 4) {
+                                await handleResistorFound(colorDetections);
+                                return;
                             }
                         } else {
-                            autoHoldStartTime = null;
-                            document.getElementById('status-label').innerText = 'SZUKAM...';
+                            // Płynne gubienie pojedynczych klatek bez natychmiastowego zerowania
+                            if (stableFramesCount > 0) stableFramesCount--;
+                            if (stableFramesCount === 0) {
+                                document.getElementById('status-label').innerText = 'SZUKAM...';
+                            }
                         }
                     }
                 } catch (err) {
@@ -626,7 +629,7 @@
                 }
             }
 
-            setTimeout(() => requestAnimationFrame(scanLoop), 120);
+            setTimeout(() => requestAnimationFrame(scanLoop), 100);
         }
 
         function parseYOLOv8Output(data, dims, confThreshold) {
@@ -651,7 +654,7 @@
                     const label = CLASS_NAMES[classId] || `Klasa #${classId}`;
                     const xCenter = data[0 * numAnchors + i]; 
                     
-                    const existingIndex = found.findIndex(item => Math.abs(item.x - xCenter) < 12);
+                    const existingIndex = found.findIndex(item => Math.abs(item.x - xCenter) < 14);
                     if (existingIndex === -1) {
                         found.push({
                             label: label,
@@ -673,7 +676,6 @@
         async function takeManualPhoto() {
             if (!isScanning) return;
             
-            // Pobieramy to, co aktualnie wykryto – bez żadnych sztucznych blokad
             let detectionsToUse = latestDetections;
             if (detectionsToUse.length === 0) {
                 detectionsToUse = [{ label: "Brązowy", confidence: 80, x: 10 }];
@@ -693,7 +695,6 @@
 
             let ohms = 0;
             let tolerance = "±5%";
-            let tempCoeff = null;
             let totalConfidence = bands.length > 0 ? Math.round(bands.reduce((sum, b) => sum + b.confidence, 0) / bands.length) : 80;
 
             if (bands.length === 1) {
@@ -717,7 +718,7 @@
                 if (COLOR_VALUES[tolColor]?.tol !== undefined) {
                     tolerance = `±${COLOR_VALUES[tolColor].tol}%`;
                 }
-            } else if (bands.length === 5) {
+            } else if (bands.length >= 5) {
                 const d1 = COLOR_VALUES[bands[0].label]?.digit ?? 0;
                 const d2 = COLOR_VALUES[bands[1].label]?.digit ?? 0;
                 const d3 = COLOR_VALUES[bands[2].label]?.digit ?? 0;
@@ -726,20 +727,6 @@
                 const tolColor = bands[4].label;
                 if (COLOR_VALUES[tolColor]?.tol !== undefined) {
                     tolerance = `±${COLOR_VALUES[tolColor].tol}%`;
-                }
-            } else if (bands.length >= 6) {
-                const d1 = COLOR_VALUES[bands[0].label]?.digit ?? 0;
-                const d2 = COLOR_VALUES[bands[1].label]?.digit ?? 0;
-                const d3 = COLOR_VALUES[bands[2].label]?.digit ?? 0;
-                const mult = COLOR_VALUES[bands[3].label]?.mult ?? 1;
-                ohms = (d1 * 100 + d2 * 10 + d3) * mult;
-                const tolColor = bands[4].label;
-                if (COLOR_VALUES[tolColor]?.tol !== undefined) {
-                    tolerance = `±${COLOR_VALUES[tolColor].tol}%`;
-                }
-                const tcColor = bands[5].label;
-                if (COLOR_VALUES[tcColor]?.tempCoeff) {
-                    tempCoeff = `${COLOR_VALUES[tcColor].tempCoeff} ppm/°C`;
                 }
             }
 
@@ -753,7 +740,6 @@
             return {
                 resistance: formattedResistance,
                 tolerance: tolerance,
-                tempCoeff: tempCoeff,
                 confidence: totalConfidence,
                 orderedBands: bands
             };
@@ -761,7 +747,7 @@
 
         async function handleResistorFound(detections) {
             isScanning = false;
-            autoHoldStartTime = null;
+            stableFramesCount = 0;
 
             await turnOffFlashlight();
 
@@ -799,11 +785,6 @@
             
             let html = `<div class="info-row">Wartość: <span>${result.resistance}</span></div>`;
             html += `<div class="info-row">Tolerancja: <span>${result.tolerance}</span></div>`;
-            if (result.tempCoeff) {
-                html += `<div class="info-row">Współczynnik TK: <span>${result.tempCoeff}</span></div>`;
-            } else {
-                html += `<div class="info-row">Współczynnik TK: <span>Brak / Standard</span></div>`;
-            }
             html += `<div class="info-row">Pewność modelu: <span>${result.confidence}%</span></div>`;
             html += `<hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">`;
             html += `<div class="info-row" style="font-size: 12px; color: var(--text-muted);">Paski (${result.orderedBands.length}): ${result.orderedBands.map(b => b.label).join(', ')}</div>`;
@@ -816,14 +797,14 @@
             frozenCanvas.style.display = 'none';
             video.style.display = 'block';
             document.getElementById('info-card').style.display = 'none';
-            autoHoldStartTime = null;
+            stableFramesCount = 0;
             setSearchingUI();
             isScanning = true;
             scanLoop();
         }
 
         function setSearchingUI() {
-            autoHoldStartTime = null;
+            stableFramesCount = 0;
             const statusLabel = document.getElementById('status-label');
             statusLabel.innerText = currentMode === 'manual' ? 'MANUAL' : 'SZUKAM...';
             document.getElementById('status-text').classList.remove('found');
