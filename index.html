@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ResiCat - Skaner R, C, L i Asystent</title>
+    <title>ResiCat - Skaner Rezystorów</title>
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
     <style>
         :root {
@@ -22,7 +22,7 @@
             background-color: var(--bg-color);
             color: var(--text-main);
             margin: 0;
-            padding: 15px 15px 30px 15px;
+            padding: 15px 15px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -56,7 +56,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.82);
+            background-color: rgba(0, 0, 0, 0.8);
             z-index: 1000;
             justify-content: center;
             align-items: center;
@@ -64,14 +64,12 @@
 
         .modal-content {
             background-color: var(--card-bg);
-            padding: 22px;
+            padding: 25px;
             border-radius: 16px;
-            max-width: 350px;
+            max-width: 340px;
             width: 90%;
             border: 2px solid #33334d;
             text-align: left;
-            max-height: 85vh;
-            overflow-y: auto;
         }
 
         .modal-content h3 {
@@ -80,13 +78,9 @@
         }
 
         .modal-content ul {
-            padding-left: 18px;
-            line-height: 1.55;
-            font-size: 13.5px;
-        }
-
-        .modal-content li {
-            margin-bottom: 6px;
+            padding-left: 20px;
+            line-height: 1.6;
+            font-size: 14px;
         }
 
         .close-btn {
@@ -98,7 +92,7 @@
             cursor: pointer;
             width: 100%;
             font-weight: 800;
-            margin-top: 12px;
+            margin-top: 15px;
             text-transform: uppercase;
         }
 
@@ -107,12 +101,10 @@
             flex-direction: column;
             align-items: center;
             margin-bottom: 5px;
-            width: 100%;
-            max-width: 340px;
         }
 
         .app-title {
-            font-size: 36px;
+            font-size: 38px;
             font-weight: 900;
             letter-spacing: 6px;
             margin: 0;
@@ -136,46 +128,13 @@
             transform: rotate(12deg);     
         }
 
-        /* Zakładki główne: R, C, L, Asystent */
-        .main-tabs {
-            display: flex;
-            width: 100%;
-            max-width: 340px;
-            background: var(--card-bg);
-            border: 2px solid #33334d;
-            border-radius: 16px;
-            padding: 3px;
-            margin: 8px 0 6px 0;
-            gap: 3px;
-            box-sizing: border-box;
-        }
-
-        .tab-btn {
-            flex: 1;
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            padding: 8px 4px;
-            font-size: 12px;
-            font-weight: 800;
-            cursor: pointer;
-            border-radius: 12px;
-            text-transform: uppercase;
-            transition: all 0.2s;
-        }
-
-        .tab-btn.active {
-            background: var(--accent-mint);
-            color: #161622;
-        }
-
         .mode-selector {
             display: flex;
             background: var(--card-bg);
             border: 2px solid #33334d;
             border-radius: 20px;
             padding: 3px;
-            margin: 4px 0 8px 0;
+            margin: 5px 0 10px 0;
         }
 
         .mode-btn {
@@ -259,8 +218,8 @@
         }
 
         .cat-container {
-            width: 180px;
-            height: 115px;
+            width: 200px;
+            height: 130px;
             margin: 0px auto 2px auto;
         }
 
@@ -298,6 +257,7 @@
             display: none;
         }
 
+        /* Ramka celownika: tylko ten kwadrat trafia do modelu */
         #roi-guide {
             position: absolute;
             top: 50%;
@@ -391,131 +351,6 @@
             color: var(--text-muted);
             text-align: center;
         }
-
-        /* Panele dla C, L oraz Asystenta */
-        .panel-box {
-            display: none;
-            width: 100%;
-            max-width: 340px;
-            background: var(--card-bg);
-            border: 2px solid #33334d;
-            border-radius: 16px;
-            padding: 14px;
-            margin-top: 8px;
-            box-sizing: border-box;
-        }
-
-        .panel-box h3 {
-            margin: 0 0 8px 0;
-            font-size: 15px;
-            color: var(--accent-blue);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-bottom: 10px;
-        }
-
-        .input-row {
-            display: flex;
-            gap: 6px;
-        }
-
-        input[type="text"], input[type="number"], select.custom-select, textarea.custom-textarea {
-            width: 100%;
-            background: var(--bg-color);
-            color: var(--text-main);
-            border: 2px solid #33334d;
-            border-radius: 10px;
-            padding: 9px 10px;
-            font-size: 13.5px;
-            box-sizing: border-box;
-            font-family: inherit;
-        }
-
-        input:focus, select.custom-select:focus, textarea.custom-textarea:focus {
-            outline: none;
-            border-color: var(--accent-blue);
-        }
-
-        .action-btn {
-            width: 100%;
-            background: var(--accent-blue);
-            color: #161622;
-            border: none;
-            border-radius: 10px;
-            padding: 10px;
-            font-size: 13px;
-            font-weight: 800;
-            cursor: pointer;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .action-btn.mint {
-            background: var(--accent-mint);
-        }
-
-        .chip-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 5px;
-            margin: 6px 0 10px 0;
-        }
-
-        .chip {
-            background: rgba(64, 196, 255, 0.12);
-            border: 1px solid rgba(64, 196, 255, 0.4);
-            color: var(--accent-blue);
-            border-radius: 8px;
-            padding: 4px 8px;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .result-box {
-            margin-top: 10px;
-            padding: 10px 12px;
-            background: var(--bg-color);
-            border-left: 4px solid var(--accent-mint);
-            border-radius: 10px;
-            font-size: 13.5px;
-            line-height: 1.45;
-        }
-
-        .result-box.warn {
-            border-left-color: var(--accent-pink);
-        }
-
-        .assistant-subtabs {
-            display: flex;
-            gap: 4px;
-            margin-bottom: 10px;
-        }
-
-        .subtab-btn {
-            flex: 1;
-            background: var(--bg-color);
-            border: 1px solid #33334d;
-            color: var(--text-muted);
-            padding: 6px 4px;
-            border-radius: 8px;
-            font-size: 11px;
-            font-weight: 800;
-            cursor: pointer;
-            text-transform: uppercase;
-        }
-
-        .subtab-btn.active {
-            border-color: var(--accent-yellow);
-            color: var(--accent-yellow);
-            background: rgba(255, 211, 105, 0.12);
-        }
     </style>
 </head>
 <body>
@@ -524,8 +359,13 @@
 
     <div id="info-modal" onclick="toggleModal()">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <h3 id="modal-title">Jak skanować rezystory?</h3>
-            <div id="modal-body"></div>
+            <h3>Jak skanować rezystory?</h3>
+            <ul>
+                <li><strong>Tryb AUTO:</strong> Skieruj kamerę na rezystor – aplikacja automatycznie wychwyci paski i zrobi pomiar.</li>
+                <li><strong>Tryb MANUAL:</strong> Przytrzymaj rezystor w ramce i kliknij zielony przycisk migawki na dole.</li>
+                <li><strong>Kadr:</strong> Ułóż rezystor poziomo w żółtej ramce, na białym matowym tle.</li>
+                <li><strong>Oświetlenie:</strong> Najlepsze jest jasne, rozproszone światło. Latarka może powodować odblaski.</li>
+            </ul>
             <button class="close-btn" onclick="toggleModal()">Rozumiem</button>
         </div>
     </div>
@@ -543,21 +383,14 @@
                 I
             </span>CAT
         </h1>
-
-        <div class="main-tabs">
-            <button id="tab-R" class="tab-btn active" onclick="switchTab('R')">R • Rezystor</button>
-            <button id="tab-C" class="tab-btn" onclick="switchTab('C')">C • Kond.</button>
-            <button id="tab-L" class="tab-btn" onclick="switchTab('L')">L • Cewka</button>
-            <button id="tab-A" class="tab-btn" onclick="switchTab('A')">Asystent</button>
-        </div>
         
-        <div id="mode-selector-box" class="mode-selector">
+        <div class="mode-selector">
             <button id="btn-auto" class="mode-btn active" onclick="setMode('auto')">Auto</button>
             <button id="btn-manual" class="mode-btn" onclick="setMode('manual')">Manual</button>
         </div>
     </header>
 
-    <div id="controls-bar" class="controls-bar">
+    <div class="controls-bar">
         <button id="flashlight-btn" onclick="toggleFlashlight()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path>
@@ -626,165 +459,21 @@
         </svg>
     </div>
 
-    <!-- WSPÓLNY PODGLĄD KAMERY DLA R, C, L -->
-    <div id="camera-section" style="width:100%; display:flex; flex-direction:column; align-items:center;">
-        <div class="camera-label" id="camera-label-text">KAMERA</div>
-        <div id="camera-box" class="camera-box">
-            <video id="webcam" autoplay playsinline muted></video>
-            <canvas id="frozen-frame"></canvas>
-            <div id="roi-guide"></div>
-        </div>
-
-        <div id="manual-shutter-container">
-            <button id="shutter-btn" onclick="handleManualShutter()"></button>
-            <div class="shutter-label" id="shutter-label-text">Zrób manualnie</div>
-        </div>
+    <div class="camera-label">KAMERA</div>
+    <div id="camera-box" class="camera-box">
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="frozen-frame"></canvas>
+        <div id="roi-guide"></div>
     </div>
 
-    <!-- WYNIK DLA R (REZYSTORY) -->
+    <div id="manual-shutter-container">
+        <button id="shutter-btn" onclick="takeManualPhoto()"></button>
+        <div class="shutter-label">Zrób manualnie</div>
+    </div>
+
     <div id="info-card">
         <div class="info-title">WYNIK POMIARU:</div>
         <div id="info-content"></div>
-    </div>
-
-    <!-- PANEL C: DEKODER KONDENSATORÓW -->
-    <div id="panel-C" class="panel-box">
-        <h3>Dekoder Kondensatora (C)</h3>
-        <div class="input-group">
-            <select id="cap-type" class="custom-select" onchange="decodeCapacitor()">
-                <option value="ceramic">Kondensator ceramiczny / foliowy (kod np. 104K)</option>
-                <option value="electrolytic">Kondensator elektrolityczny (np. 100uF 25V)</option>
-            </select>
-            <input type="text" id="cap-input" placeholder="Wpisz kod z obudowy, np. 104K, 472J, 22uF 16V" oninput="decodeCapacitor()">
-            <div class="chip-row">
-                <span class="chip" onclick="setCapExample('104K')">104K</span>
-                <span class="chip" onclick="setCapExample('472J')">472J</span>
-                <span class="chip" onclick="setCapExample('220')">220</span>
-                <span class="chip" onclick="setCapExample('4n7')">4n7</span>
-                <span class="chip" onclick="setCapExample('100uF 25V')">100uF 25V</span>
-            </div>
-        </div>
-        <div id="cap-result" class="result-box">Wpisz oznaczenie kondensatora powyżej lub użyj kamery jako lupy, aby odczytać drobny napis.</div>
-    </div>
-
-    <!-- PANEL L: DEKODER CEWEK -->
-    <div id="panel-L" class="panel-box">
-        <h3>Dekoder Cewki Indukcyjnej (L)</h3>
-        <div class="input-group">
-            <select id="ind-type" class="custom-select" onchange="decodeInductor()">
-                <option value="code">Kod SMD / nadruk (np. 101, 4R7, 220K)</option>
-                <option value="color">Cewka osiowa z paskami (4 paski)</option>
-            </select>
-            <div id="ind-code-box">
-                <input type="text" id="ind-input" placeholder="Wpisz kod cewki, np. 101, 4R7, 100" oninput="decodeInductor()">
-                <div class="chip-row">
-                    <span class="chip" onclick="setIndExample('101')">101</span>
-                    <span class="chip" onclick="setIndExample('4R7')">4R7</span>
-                    <span class="chip" onclick="setIndExample('220')">220</span>
-                    <span class="chip" onclick="setIndExample('102K')">102K</span>
-                    <span class="chip" onclick="setIndExample('R47')">R47</span>
-                </div>
-            </div>
-            <div id="ind-color-box" style="display:none; flex-wrap:wrap; gap:6px;">
-                <select id="ind-b1" class="custom-select" style="flex:1 1 45%;" onchange="decodeInductor()"></select>
-                <select id="ind-b2" class="custom-select" style="flex:1 1 45%;" onchange="decodeInductor()"></select>
-                <select id="ind-b3" class="custom-select" style="flex:1 1 45%;" onchange="decodeInductor()"></select>
-                <select id="ind-b4" class="custom-select" style="flex:1 1 45%;" onchange="decodeInductor()"></select>
-            </div>
-        </div>
-        <div id="ind-result" class="result-box">Wpisz kod z obudowy dławika/cewki (zwykle wynik w µH) lub wybierz paski.</div>
-    </div>
-
-    <!-- PANEL ASYSTENTA RLC -->
-    <div id="panel-A" class="panel-box">
-        <h3>Inteligentny Asystent RLC</h3>
-        <div class="assistant-subtabs">
-            <button id="asub-text" class="subtab-btn active" onclick="switchAssistantSub('text')">Zapytaj</button>
-            <button id="asub-R" class="subtab-btn" onclick="switchAssistantSub('R')">R (Dzielnik)</button>
-            <button id="asub-C" class="subtab-btn" onclick="switchAssistantSub('C')">C (Kond.)</button>
-            <button id="asub-L" class="subtab-btn" onclick="switchAssistantSub('L')">L (Cewka)</button>
-        </div>
-
-        <!-- 1. Zapytanie naturalne -->
-        <div id="assistant-view-text">
-            <textarea id="asst-prompt" class="custom-textarea" rows="2" placeholder="Np. chcę zmienić napięcie z 5V na 3.3V jakiego rezystora użyć"></textarea>
-            <div class="chip-row">
-                <span class="chip" onclick="runPromptExample('chcę zmienić napięcie z 5V na 3.3V jakiego rezystora użyć')">5V -> 3.3V</span>
-                <span class="chip" onclick="runPromptExample('dioda LED na 5V')">Dioda LED 5V</span>
-                <span class="chip" onclick="runPromptExample('odciąć szumy powyżej 1 kHz')">Filtr RC 1 kHz</span>
-                <span class="chip" onclick="runPromptExample('decoupling ESP32')">Decoupling ESP32</span>
-                <span class="chip" onclick="runPromptExample('rezonans LC 100 kHz')">Rezonans 100 kHz</span>
-            </div>
-            <button class="action-btn mint" onclick="processAssistantPrompt()">Oblicz i doradź</button>
-            <div id="asst-text-result" class="result-box">Wpisz pytanie lub kliknij gotowy przykład powyżej.</div>
-        </div>
-
-        <!-- 2. Kalkulator R -->
-        <div id="assistant-view-R" style="display:none;">
-            <div class="input-group">
-                <div class="input-row">
-                    <input type="number" id="r-vin" step="any" placeholder="U wej. [V] np. 5" value="5">
-                    <input type="number" id="r-vout" step="any" placeholder="U wyj. [V] np. 3.3" value="3.3">
-                </div>
-                <button class="action-btn" onclick="calcVoltageDivider()">Dobierz dzielnik napięcia</button>
-            </div>
-            <div id="asst-R-result" class="result-box">Podaj napięcie wejściowe i docelowe, aby dobrać parę rezystorów E24.</div>
-        </div>
-
-        <!-- 3. Kalkulator C -->
-        <div id="assistant-view-C" style="display:none;">
-            <div class="input-group">
-                <select id="c-calc-mode" class="custom-select" onchange="toggleCCalcFields()">
-                    <option value="filter">1. Filtr RC (odcięcie szumów powyżej f)</option>
-                    <option value="decoupling">2. Dobór kondensatora odsprzęgającego</option>
-                    <option value="tau">3. Stała czasowa ładowania (t = R · C)</option>
-                </select>
-
-                <div id="c-field-filter">
-                    <input type="number" id="c-freq" step="any" placeholder="Częstotliwość odcięcia [Hz], np. 1000" value="1000">
-                </div>
-
-                <div id="c-field-decoupling" style="display:none;">
-                    <select id="c-chip" class="custom-select">
-                        <option value="esp32">ESP32 / ESP8266 (Wi-Fi / impulsy prądowe)</option>
-                        <option value="stm32">STM32 / ARM Cortex-M</option>
-                        <option value="avr">Arduino / ATmega328P</option>
-                        <option value="opamp">Wzmacniacz operacyjny / Audio</option>
-                        <option value="motor">Sterownik silnika / Przekaźnik</option>
-                    </select>
-                </div>
-
-                <div id="c-field-tau" style="display:none;" class="input-row">
-                    <input type="number" id="c-tau-r" step="any" placeholder="R [Ω], np. 10000" value="10000">
-                    <input type="number" id="c-tau-c" step="any" placeholder="C [µF], np. 100" value="100">
-                </div>
-
-                <button class="action-btn" onclick="calcCapacitorAssistant()">Oblicz dla kondensatora</button>
-            </div>
-            <div id="asst-C-result" class="result-box">Wybierz funkcję dla kondensatorów i kliknij oblicz.</div>
-        </div>
-
-        <!-- 4. Kalkulator L -->
-        <div id="assistant-view-L" style="display:none;">
-            <div class="input-group">
-                <select id="l-calc-mode" class="custom-select" onchange="toggleLCalcFields()">
-                    <option value="resonance">1. Kalkulator rezonansowy LC</option>
-                    <option value="saturation">2. Szacowanie prądu nasycenia cewki</option>
-                </select>
-
-                <div id="l-field-res">
-                    <input type="number" id="l-freq" step="any" placeholder="Częstotliwość rezonansu [Hz], np. 100000" value="100000">
-                </div>
-
-                <div id="l-field-sat" style="display:none;" class="input-row">
-                    <input type="number" id="l-isat" step="any" placeholder="Prąd cewki Isat [mA], np. 200" value="200">
-                    <input type="number" id="l-iload" step="any" placeholder="Pobór układu [mA], np. 1000" value="1000">
-                </div>
-
-                <button class="action-btn" onclick="calcInductorAssistant()">Oblicz dla cewki</button>
-            </div>
-            <div id="asst-L-result" class="result-box">Wybierz funkcję dla cewek i kliknij oblicz.</div>
-        </div>
     </div>
 
     <div id="model-status">Inicjalizacja aplikacji...</div>
@@ -827,23 +516,21 @@
         let mediaStream = null;
         let torchOn = false;
         let currentMode = 'auto'; 
-        let currentTab = 'R';
-
-        // --- USTAWIENIA DO STROJENIA (ORYGINALNA LOGIKA REZYSTORÓW AI) ---
-        const INPUT_SIZE = 320;
-        const ROI_FRACTION = 0.7;
+        // --- USTAWIENIA DO STROJENIA ---
+        const INPUT_SIZE = 320;     // musi być zgodne z imgsz przy eksporcie ONNX
+        const ROI_FRACTION = 0.7;   // taki sam jak "height" w #roi-guide
         const CONF_THRESHOLD = 0.22;
-        const RESCUE_THRESHOLD = 0.03;
-        const WINDOW_SIZE = 6;
-        const MIN_AGREE = 3;
-        const ALT_RATIO = 0.15;
+        const RESCUE_THRESHOLD = 0.03; // niższy próg tylko przy szukaniu zgubionego paska
+        const WINDOW_SIZE = 6;      // z ilu ostatnich klatek głosujemy
+        const MIN_AGREE = 3;          // ile klatek musi widzieć tyle samo pasków
+        const ALT_RATIO = 0.15;     // alternatywny kolor musi mieć >= 15% wyniku najlepszego
 
-        const BODY_ZOOM = 2.5;
-        const AUTO_TIMEOUT_MS = 5000;
+        const BODY_ZOOM = 2.5;      // bok wycinka = 2.5 x szerokość korpusu (dobrane na zdjęciach testowych)
+        const AUTO_TIMEOUT_MS = 5000; // po tym czasie pokazujemy najlepszą propozycję
 
         let frameBuffer = [];
-        let firstSeen = 0;
-        let loopId = 0;
+        let firstSeen = 0;          // kiedy w trybie auto pierwszy raz zobaczyliśmy rezystor
+        let loopId = 0;             // pilnuje, żeby działała tylko jedna pętla
         let inferenceBusy = false;
 
         const video = document.getElementById('webcam');
@@ -851,118 +538,9 @@
         const aiCanvas = document.getElementById('ai-canvas');
         const aiCtx = aiCanvas.getContext('2d', { willReadFrequently: true });
 
-        // --- INSTRUKCJE POD PRZYCISKIEM "i" DLA KAŻDEJ ZAKŁADKI ---
-        const HELP_CONTENT = {
-            R: {
-                title: "Jak skanować rezystory (Tryb R)?",
-                html: `<ul>
-                    <li><strong>Tryb AUTO:</strong> Skieruj kamerę na rezystor – aplikacja sama wykryje korpus, przybliży paski i poda wartość.</li>
-                    <li><strong>Tryb MANUAL:</strong> Przytrzymaj rezystor w żółtej ramce i kliknij zielony przycisk migawki na dole.</li>
-                    <li><strong>Kadr i tło:</strong> Ułóż rezystor poziomo w żółtej ramce na białym, matowym tle (np. kartce papieru).</li>
-                    <li><strong>Oświetlenie:</strong> Najlepsze jest jasne, rozproszone światło dzienne lub biurkowe. Latarka może tworzyć białe odblaski na lakierze.</li>
-                </ul>`
-            },
-            C: {
-                title: "Jak odczytywać kondensatory (Tryb C)?",
-                html: `<ul>
-                    <li><strong>O co chodzi:</strong> Małe kondensatory ceramiczne mają 3-cyfrowy kod (np. <code>104K</code> = 10 i 4 zera w pF = 100 nF, ±10%), a elektrolityczne pełną wartość i napięcie (np. <code>100uF 25V</code>).</li>
-                    <li><strong>Tryb AUTO / MANUAL:</strong> Zbliż kamerę na 8–12 cm do obudowy i kliknij zieloną migawkę, aby zatrzymać kadr i przepisać kod do dekodera poniżej.</li>
-                    <li><strong>Wskazówka:</strong> Przy błyszczących napisach przekręć element lekko pod kątem do światła, żeby zniknął odblask.</li>
-                </ul>`
-            },
-            L: {
-                title: "Jak odczytywać cewki (Tryb L)?",
-                html: `<ul>
-                    <li><strong>O co chodzi:</strong> Dławiki SMD mają oznaczenia liczbowe w mikrohenrach (µH), np. <code>101</code> = 100 µH, a <code>4R7</code> = 4,7 µH (litera R zastępuje przecinek). Cewki osiowe przypominają rezystory i mają 4 paski barwne.</li>
-                    <li><strong>Tryb AUTO / MANUAL:</strong> Wykadruj element w ramce i kliknij migawkę, aby powiększyć napis lub paski, a następnie wpisz kod poniżej.</li>
-                    <li><strong>Wskazówka:</strong> Uważaj, aby nie pomylić cewki osiowej z rezystorem.</li>
-                </ul>`
-            },
-            A: {
-                title: "Jak korzystać z Asystenta RLC?",
-                html: `<ul>
-                    <li><strong>Zakładka „Zapytaj” (język naturalny):</strong> Wpisz zwykłym zdaniem, czego potrzebujesz, np.:
-                        <br>• <em>„chcę zmienić napięcie z 5V na 3.3V jakiego rezystora użyć”</em>
-                        <br>• <em>„dioda LED na 5V”</em> lub <em>„LED 12V”</em>
-                        <br>• <em>„odciąć szumy powyżej 1 kHz”</em>
-                        <br>• <em>„decoupling ESP32”</em> lub <em>„STM32”</em>
-                        <br>• <em>„czas ładowania 10k 100uF”</em>
-                        <br>• <em>„rezonans LC 100 kHz”</em>
-                        <br>• <em>„cewka 200 mA układ 1 A”</em>
-                    </li>
-                    <li><strong>Zakładki R, C, L:</strong> Dedykowane kalkulatory do dzielników napięcia, filtrów RC, kondensatorów odsprzęgających, stałej czasowej, rezonansu LC oraz kontroli prądu nasycenia cewki.</li>
-                </ul>`
-            }
-        };
-
-        function updateModalContent() {
-            const data = HELP_CONTENT[currentTab] || HELP_CONTENT.R;
-            document.getElementById('modal-title').innerText = data.title;
-            document.getElementById('modal-body').innerHTML = data.html;
-        }
-
         function toggleModal() {
             const modal = document.getElementById('info-modal');
-            if (modal.style.display !== 'flex') {
-                updateModalContent();
-                modal.style.display = 'flex';
-            } else {
-                modal.style.display = 'none';
-            }
-        }
-
-        function switchTab(tab) {
-            currentTab = tab;
-            ['R', 'C', 'L', 'A'].forEach(t => {
-                document.getElementById('tab-' + t).classList.toggle('active', t === tab);
-            });
-
-            updateModalContent();
-
-            const camSection = document.getElementById('camera-section');
-            const modeBox = document.getElementById('mode-selector-box');
-            const ctrlBar = document.getElementById('controls-bar');
-            const catWrap = document.getElementById('cat-wrapper');
-            const infoCard = document.getElementById('info-card');
-            const modelStatus = document.getElementById('model-status');
-
-            document.getElementById('panel-C').style.display = 'none';
-            document.getElementById('panel-L').style.display = 'none';
-            document.getElementById('panel-A').style.display = 'none';
-            infoCard.style.display = 'none';
-
-            if (tab === 'A') {
-                isScanning = false;
-                loopId++;
-                camSection.style.display = 'none';
-                modeBox.style.display = 'none';
-                ctrlBar.style.display = 'none';
-                catWrap.style.display = 'none';
-                modelStatus.style.display = 'none';
-                document.getElementById('panel-A').style.display = 'block';
-                return;
-            }
-
-            camSection.style.display = 'flex';
-            modeBox.style.display = 'flex';
-            ctrlBar.style.display = 'flex';
-            catWrap.style.display = 'block';
-            modelStatus.style.display = 'block';
-
-            if (tab === 'C') {
-                document.getElementById('panel-C').style.display = 'block';
-                document.getElementById('camera-label-text').innerText = 'LUPA KAMERY (KONDENSATOR)';
-                document.getElementById('shutter-label-text').innerText = 'Zatrzymaj obraz (Manual)';
-            } else if (tab === 'L') {
-                document.getElementById('panel-L').style.display = 'block';
-                document.getElementById('camera-label-text').innerText = 'LUPA KAMERY (CEWKA)';
-                document.getElementById('shutter-label-text').innerText = 'Zatrzymaj obraz (Manual)';
-            } else {
-                document.getElementById('camera-label-text').innerText = 'KAMERA';
-                document.getElementById('shutter-label-text').innerText = 'Zrób manualnie';
-            }
-
-            resetScanner();
+            modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
         }
 
         function setMode(mode) {
@@ -971,7 +549,7 @@
             document.getElementById('btn-auto').classList.toggle('active', mode === 'auto');
             document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
             
-            if (currentTab === 'R' && !session) return;
+            if (!session) return;
             if (!isScanning) {
                 resetScanner();
             } else {
@@ -980,8 +558,6 @@
         }
 
         async function initApp() {
-            initInductorColorSelects();
-            updateModalContent();
             await startCamera();
 
             try {
@@ -1056,10 +632,7 @@
             }
         }
 
-        // =========================================================================
-        // SEKCJA R: ORYGINALNA PĘTLA I SKANOWANIE REZYSTORÓW AI
-        // =========================================================================
-
+        // Uruchamia model na kwadratowym wycinku źródła (video lub zatrzymanej klatki)
         async function detect(source, cx, cy, side) {
             aiCtx.fillStyle = '#808080';
             aiCtx.fillRect(0, 0, INPUT_SIZE, INPUT_SIZE);
@@ -1079,6 +652,7 @@
             return parseYOLOv8Output(out.data, out.dims, CONF_THRESHOLD);
         }
 
+        // Etap 1: znajdź korpus w ramce. Etap 2: przybliż na niego i czytaj paski.
         async function analyze(source, w, h, zooms) {
             const side = Math.min(Math.min(w, h * 4 / 3), Math.min(h, w * 3 / 4)) * ROI_FRACTION;
             const first = await detect(source, w / 2, h / 2, side);
@@ -1100,15 +674,10 @@
         async function scanLoop(myId) {
             if (!isScanning || myId !== loopId) return;
 
-            // Dla zakładek C i L w trybie Auto/Manual po prostu pozwalamy użytkownikowi oglądać kamerę i klikać migawkę
-            if (currentTab === 'C' || currentTab === 'L') {
-                return;
-            }
-
-            // Oryginalna pętla AI dla rezystorów (zakładka R)
             if (session && !inferenceBusy && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth) {
                 inferenceBusy = true;
                 try {
+                    // Zapisujemy klatkę, żeby oba etapy i zdjęcie wynikowe dotyczyły tego samego obrazu
                     const frame = grabFrame();
                     const [bands] = await analyze(frame, frame.width, frame.height, [BODY_ZOOM]);
                     if (!isScanning || myId !== loopId) return;
@@ -1175,6 +744,7 @@
                 for (let c = 0; c < numClasses; c++) {
                     const score = data[(4 + c) * numAnchors + i];
                     if (c === bodyId) {
+                        // Korpus rezystora liczymy OSOBNO - nie może kasować pasków
                         if (score > confThreshold && (!body || score > body.score)) body = { x, y, w, h, score };
                         continue;
                     }
@@ -1185,12 +755,14 @@
                 if (best > RESCUE_THRESHOLD) candidates.push({ label, score: best, scores, x, y, w, h });
             }
 
+            // Odrzucamy "paski" wykryte poza korpusem (tło, cienie)
             let usable = candidates;
             if (body) {
                 usable = candidates.filter(d =>
                     Math.abs(d.x - body.x) <= body.w * 0.55 && Math.abs(d.y - body.y) <= body.h * 0.65);
             }
 
+            // NMS wzdłuż osi X: od najpewniejszej ramki, bez duplikatów
             usable.sort((a, b) => b.score - a.score);
             const kept = [];
             for (const d of usable) {
@@ -1203,13 +775,16 @@
             }
             kept.sort((a, b) => a.x - b.x);
 
+            // RATUNEK: 3 paski ze złotym na końcu = jednego paska brakuje (powinny być 4).
+            // Szukamy słabszej detekcji w przerwie między złotym a pozostałymi paskami.
             const goldFirst = kept[0]?.label === "Złoty";
             const goldLast = kept[kept.length - 1]?.label === "Złoty";
             if (body && kept.length === 3 && goldFirst !== goldLast) {
-                const missing = usable.find(d =>
+                const missing = usable.find(d =>   // usable jest posortowane od najpewniejszej
                     d.label !== "Złoty" &&
                     d.x > kept[0].x && d.x < kept[2].x &&
                     kept.every(k => Math.abs(d.x - k.x) > 0.8 * (d.w + k.w) / 2) &&
+                    // musi leżeć w przerwie sąsiadującej ze złotym paskiem
                     (goldLast ? d.x > kept[1].x : d.x < kept[1].x));
                 if (missing) {
                     kept.push({ ...missing, rescued: true });
@@ -1220,6 +795,7 @@
             return kept;
         }
 
+        // Głosowanie z wielu klatek: uśredniamy wyniki kolorów dla każdej pozycji
         function voteBands(frames) {
             const groups = {};
             for (const f of frames) {
@@ -1240,46 +816,11 @@
             return { bands, agree: best.length };
         }
 
-        function handleManualShutter() {
-            if (currentTab === 'R') {
-                takeManualPhoto();
-            } else if (currentTab === 'C' || currentTab === 'L') {
-                freezeCLFrame();
-            }
-        }
-
-        function freezeCLFrame() {
-            if (!video.videoWidth) return;
-            isScanning = false;
-
-            const vw = video.videoWidth;
-            const vh = video.videoHeight;
-            const cropW = vw * 0.55;
-            const cropH = vh * 0.55;
-            frozenCanvas.width = vw;
-            frozenCanvas.height = vh;
-            const fCtx = frozenCanvas.getContext('2d');
-            fCtx.drawImage(video, (vw - cropW) / 2, (vh - cropH) / 2, cropW, cropH, 0, 0, vw, vh);
-
-            video.style.display = 'none';
-            frozenCanvas.style.display = 'block';
-            document.getElementById('roi-guide').style.display = 'none';
-            document.getElementById('manual-shutter-container').style.display = 'none';
-
-            document.getElementById('status-label').innerText = 'ZATRZYMANO';
-            document.getElementById('status-text').classList.add('found');
-            document.getElementById('reset-btn').style.display = 'block';
-            document.getElementById('camera-box').classList.add('found');
-            setCatFoundState(true);
-
-            if (currentTab === 'C') document.getElementById('cap-input').focus();
-            if (currentTab === 'L') document.getElementById('ind-input').focus();
-        }
-
+        // Jedno kliknięcie = zawsze odpowiedź. Analizujemy zatrzymaną klatkę w 3 przybliżeniach.
         async function takeManualPhoto() {
             if (!isScanning || !session || !video.videoWidth) return;
             const frame = grabFrame();
-            isScanning = false;
+            isScanning = false;     // zatrzymuje pętlę podglądu
             const myId = ++loopId;
             document.getElementById('status-label').innerText = 'ANALIZUJĘ...';
 
@@ -1294,7 +835,7 @@
             } finally {
                 inferenceBusy = false;
             }
-            if (myId !== loopId) return;
+            if (myId !== loopId) return;   // w międzyczasie zmieniono tryb
 
             if (!readings.length) {
                 isScanning = true;
@@ -1308,6 +849,7 @@
             await handleResistorFound(result || emptyResult(readings), frame);
         }
 
+        // Gdy nie da się wyliczyć wartości: pokazujemy to, co widać, a resztę wybiera użytkownik
         function emptyResult(readings) {
             const best = [...readings].sort((a, b) => b.length - a.length)[0] || [];
             const labels = best.slice(0, 6).map(b => b.label);
@@ -1317,6 +859,7 @@
             return { resistance: null, labels };
         }
 
+        // Wartość z kolorów wybranych przez użytkownika (bez żadnego zgadywania)
         function computeFromLabels(labels) {
             const digits = labels.length <= 4 ? 2 : 3;
             const info = labels.map(l => COLOR_VALUES[l]);
@@ -1348,6 +891,7 @@
             });
         }
 
+        // Typowe wartości produkowanych rezystorów
         const E24 = [10,11,12,13,15,16,18,20,22,24,27,30,33,36,39,43,47,51,56,62,68,75,82,91];
         const E96 = Array.from({ length: 96 }, (_, i) => Math.round(100 * Math.pow(10, i / 96)));
 
@@ -1356,6 +900,7 @@
             return E96.includes(base) || (base % 10 === 0 && E24.includes(base / 10));
         }
 
+        // Szukamy najbardziej prawdopodobnego zestawu kolorów, który ma sens elektrycznie
         function decodeDirection(bands) {
             const n = bands.length;
             if (n < 4 || n > 6) return null;
@@ -1380,6 +925,7 @@
                 if (digitInfo.some(v => v?.digit === undefined) || digitInfo[0].digit === 0) return;
                 const mult = info[digits]?.mult;
                 if (mult === undefined) return;
+                // 3 paski ze złotym na końcu to prawie zawsze zgubiony pasek, nie pokazujemy wyniku
                 if (n === 3 && chosen[2].label === "Złoty") return;
                 const tol = n > 3 ? info[digits + 1]?.tol : 20;
                 if (tol === undefined) return;
@@ -1387,6 +933,7 @@
                 if (!isStandardValue(base, digits)) return;
 
                 let score = chosen.reduce((sum, c) => sum + Math.log(c.ratio), 0);
+                // W 4-paskowych ostatni pasek to prawie zawsze złoty/srebrny
                 if (n === 4 && !["Złoty", "Srebrny"].includes(chosen[3].label)) score -= 1;
 
                 if (!best || score > best.score) {
@@ -1408,6 +955,7 @@
             return `${Number((ohms / div).toPrecision(3))} ${unit}`;
         }
 
+        // bands: [{ scores: {kolor: wynik} }] od lewej do prawej
         function calculateResistor(bands) {
             const forward = decodeDirection(bands);
             const backward = decodeDirection([...bands].reverse());
@@ -1441,6 +989,7 @@
             frozenCanvas.style.display = 'block';
             document.getElementById('roi-guide').style.display = 'none';
 
+            // Latarkę gasimy dopiero PO zapisaniu klatki
             await turnOffFlashlight();
 
             const statusLabel = document.getElementById('status-label');
@@ -1450,7 +999,17 @@
             document.getElementById('reset-btn').style.display = 'block';
             document.getElementById('camera-box').classList.add('found');
             document.getElementById('manual-shutter-container').style.display = 'none';
-            setCatFoundState(true);
+
+            const cat = document.getElementById('cat-wrapper');
+            cat.classList.remove('searching');
+            cat.classList.add('found');
+
+            document.getElementById('eyebrows-searching').style.display = 'none';
+            document.getElementById('eyebrows-found').style.display = 'block';
+            document.getElementById('eyes-searching').style.display = 'none';
+            document.getElementById('eyes-found').style.display = 'block';
+            document.getElementById('mouth-searching').style.display = 'none';
+            document.getElementById('mouth-found').style.display = 'block';
 
             const infoCard = document.getElementById('info-card');
             const infoContent = document.getElementById('info-content');
@@ -1477,18 +1036,6 @@
             infoCard.style.display = 'block';
         }
 
-        function setCatFoundState(found) {
-            const cat = document.getElementById('cat-wrapper');
-            cat.classList.toggle('found', found);
-            cat.classList.toggle('searching', !found);
-            document.getElementById('eyebrows-searching').style.display = found ? 'none' : 'block';
-            document.getElementById('eyebrows-found').style.display = found ? 'block' : 'none';
-            document.getElementById('eyes-searching').style.display = found ? 'none' : 'block';
-            document.getElementById('eyes-found').style.display = found ? 'block' : 'none';
-            document.getElementById('mouth-searching').style.display = found ? 'none' : 'block';
-            document.getElementById('mouth-found').style.display = found ? 'block' : 'none';
-        }
-
         function resetScanner() {
             frozenCanvas.style.display = 'none';
             video.style.display = 'block';
@@ -1503,11 +1050,7 @@
             frameBuffer = [];
             firstSeen = 0;
             const statusLabel = document.getElementById('status-label');
-            if (currentTab === 'R') {
-                statusLabel.innerText = currentMode === 'manual' ? 'MANUAL' : 'SZUKAM...';
-            } else {
-                statusLabel.innerText = currentMode === 'manual' ? 'LUPA MANUAL' : 'WYKADRUJ ELEMENT';
-            }
+            statusLabel.innerText = currentMode === 'manual' ? 'MANUAL' : 'SZUKAM...';
             document.getElementById('status-text').classList.remove('found');
 
             document.getElementById('reset-btn').style.display = 'none';
@@ -1519,466 +1062,16 @@
                 document.getElementById('manual-shutter-container').style.display = 'none';
             }
 
-            setCatFoundState(false);
-        }
+            const cat = document.getElementById('cat-wrapper');
+            cat.classList.remove('found');
+            cat.classList.add('searching');
 
-        // =========================================================================
-        // SEKCJA C: DEKODER KONDENSATORÓW
-        // =========================================================================
-
-        const TOL_LETTERS = {
-            'B': '±0.1 pF', 'C': '±0.25 pF', 'D': '±0.5 pF',
-            'F': '±1%', 'G': '±2%', 'J': '±5%', 'K': '±10%',
-            'M': '±20%', 'Z': '+80% / -20%'
-        };
-
-        function formatFarads(pF) {
-            if (pF >= 1e6) return `${Number((pF / 1e6).toPrecision(4))} µF`;
-            if (pF >= 1e3) return `${Number((pF / 1e3).toPrecision(4))} nF`;
-            return `${Number(pF.toPrecision(4))} pF`;
-        }
-
-        function setCapExample(val) {
-            document.getElementById('cap-input').value = val;
-            if (val.toLowerCase().includes('uf') || val.includes('V')) {
-                document.getElementById('cap-type').value = 'electrolytic';
-            } else {
-                document.getElementById('cap-type').value = 'ceramic';
-            }
-            decodeCapacitor();
-        }
-
-        function decodeCapacitor() {
-            const raw = document.getElementById('cap-input').value.trim();
-            const out = document.getElementById('cap-result');
-            if (!raw) {
-                out.innerHTML = 'Wpisz oznaczenie kondensatora powyżej lub użyj kamery jako lupy, aby odczytać drobny napis.';
-                return;
-            }
-
-            const unitMatch = raw.match(/(\d+(?:[.,]\d+)?)\s*(pF|nF|uF|µF|mF)(?:\s*(\d+(?:[.,]\d+)?)\s*V)?/i);
-            if (unitMatch) {
-                const val = parseFloat(unitMatch[1].replace(',', '.'));
-                const unit = unitMatch[2].replace('u', 'µ');
-                const volt = unitMatch[3] ? `${unitMatch[3]} V` : 'nie podano';
-                let pF = val;
-                if (unit.toLowerCase() === 'nf') pF = val * 1e3;
-                if (unit.toLowerCase() === 'µf') pF = val * 1e6;
-                if (unit.toLowerCase() === 'mf') pF = val * 1e9;
-
-                out.innerHTML = `
-                    <div class="info-row">Pojemność: <span>${val} ${unit}</span> (${formatFarads(pF)})</div>
-                    <div class="info-row">Maks. napięcie pracy: <span>${volt}</span></div>
-                    <div class="info-row" style="font-size:12px; color:var(--text-muted);">Pamiętaj o polaryzacji (+/-), jeśli to kondensator elektrolityczny lub tantalowy.</div>
-                `;
-                return;
-            }
-
-            const rMatch = raw.match(/^(\d*)([pPnNuUµR])(\d+)([A-Z])?$/);
-            if (rMatch) {
-                const whole = rMatch[1] || '0';
-                const multChar = rMatch[2].toUpperCase();
-                const frac = rMatch[3];
-                const tolChar = rMatch[4] ? rMatch[4].toUpperCase() : null;
-                const num = parseFloat(`${whole}.${frac}`);
-                let pF = num;
-                if (multChar === 'N') pF = num * 1e3;
-                if (multChar === 'U' || multChar === 'µ') pF = num * 1e6;
-
-                const tolText = tolChar && TOL_LETTERS[tolChar] ? TOL_LETTERS[tolChar] : 'standard (±10% / ±20%)';
-                out.innerHTML = `
-                    <div class="info-row">Pojemność: <span>${formatFarads(pF)}</span></div>
-                    <div class="info-row">Tolerancja: <span>${tolText}</span></div>
-                `;
-                return;
-            }
-
-            const codeMatch = raw.toUpperCase().match(/^(\d{2})(\d)([A-Z])?$/);
-            if (codeMatch) {
-                const digits = parseInt(codeMatch[1], 10);
-                const mult = parseInt(codeMatch[2], 10);
-                const tolChar = codeMatch[3];
-
-                let pF = 0;
-                if (mult === 9) pF = digits * 0.1;
-                else if (mult === 8) pF = digits * 0.01;
-                else pF = digits * Math.pow(10, mult);
-
-                const tolText = tolChar && TOL_LETTERS[tolChar] ? TOL_LETTERS[tolChar] : 'nie określono';
-                out.innerHTML = `
-                    <div class="info-row">Pojemność: <span>${formatFarads(pF)}</span> (${pF} pF)</div>
-                    <div class="info-row">Tolerancja: <span>${tolText}</span></div>
-                    <div class="info-row" style="font-size:12px; color:var(--text-muted);">Rozbicie kodu: ${digits} × 10<sup>${mult}</sup> pF</div>
-                `;
-                return;
-            }
-
-            out.innerHTML = '⚠️ Nie rozpoznano formatu. Spróbuj wpisać np. <b>104K</b>, <b>472</b>, <b>4n7</b> lub <b>100uF 25V</b>.';
-        }
-
-        // =========================================================================
-        // SEKCJA L: DEKODER CEWEK INDUKCYJNYCH
-        // =========================================================================
-
-        function initInductorColorSelects() {
-            const ids = ['ind-b1', 'ind-b2', 'ind-b3', 'ind-b4'];
-            const colors = Object.keys(COLOR_VALUES);
-            ids.forEach((id, idx) => {
-                const sel = document.getElementById(id);
-                colors.forEach(c => {
-                    if (idx < 2 && COLOR_VALUES[c].digit === undefined) return;
-                    if (idx === 3 && COLOR_VALUES[c].tol === undefined) return;
-                    sel.add(new Option(c, c));
-                });
-            });
-            document.getElementById('ind-b1').value = 'Brązowy';
-            document.getElementById('ind-b2').value = 'Czarny';
-            document.getElementById('ind-b3').value = 'Brązowy';
-            document.getElementById('ind-b4').value = 'Złoty';
-        }
-
-        function formatHenries(uH) {
-            if (uH >= 1000) return `${Number((uH / 1000).toPrecision(4))} mH`;
-            if (uH < 1) return `${Number((uH * 1000).toPrecision(4))} nH`;
-            return `${Number(uH.toPrecision(4))} µH`;
-        }
-
-        function setIndExample(val) {
-            document.getElementById('ind-type').value = 'code';
-            document.getElementById('ind-input').value = val;
-            decodeInductor();
-        }
-
-        function decodeInductor() {
-            const type = document.getElementById('ind-type').value;
-            const out = document.getElementById('ind-result');
-
-            if (type === 'color') {
-                document.getElementById('ind-code-box').style.display = 'none';
-                document.getElementById('ind-color-box').style.display = 'flex';
-                const c1 = document.getElementById('ind-b1').value;
-                const c2 = document.getElementById('ind-b2').value;
-                const c3 = document.getElementById('ind-b3').value;
-                const c4 = document.getElementById('ind-b4').value;
-
-                const d1 = COLOR_VALUES[c1]?.digit ?? 0;
-                const d2 = COLOR_VALUES[c2]?.digit ?? 0;
-                const mult = COLOR_VALUES[c3]?.mult ?? 1;
-                const tol = COLOR_VALUES[c4]?.tol ?? 5;
-                const uH = (d1 * 10 + d2) * mult;
-
-                out.innerHTML = `
-                    <div class="info-row">Indukcyjność: <span>${formatHenries(uH)}</span> (${uH} µH)</div>
-                    <div class="info-row">Tolerancja: <span>±${tol}%</span></div>
-                `;
-                return;
-            }
-
-            document.getElementById('ind-code-box').style.display = 'block';
-            document.getElementById('ind-color-box').style.display = 'none';
-            const raw = document.getElementById('ind-input').value.trim().toUpperCase();
-            if (!raw) {
-                out.innerHTML = 'Wpisz kod z obudowy dławika/cewki (zwykle wynik w µH) lub wybierz paski.';
-                return;
-            }
-
-            const rMatch = raw.match(/^(\d*)([RN])(\d+)([A-Z])?$/);
-            if (rMatch) {
-                const whole = rMatch[1] || '0';
-                const letter = rMatch[2];
-                const frac = rMatch[3];
-                const tolChar = rMatch[4];
-                const val = parseFloat(`${whole}.${frac}`);
-                const uH = letter === 'N' ? val / 1000 : val;
-                const tolText = tolChar && TOL_LETTERS[tolChar] ? TOL_LETTERS[tolChar] : '±10% / ±20%';
-
-                out.innerHTML = `
-                    <div class="info-row">Indukcyjność: <span>${formatHenries(uH)}</span></div>
-                    <div class="info-row">Tolerancja: <span>${tolText}</span></div>
-                `;
-                return;
-            }
-
-            const codeMatch = raw.match(/^(\d{2})(\d)([A-Z])?$/);
-            if (codeMatch) {
-                const digits = parseInt(codeMatch[1], 10);
-                const mult = parseInt(codeMatch[2], 10);
-                const tolChar = codeMatch[3];
-                const uH = digits * Math.pow(10, mult);
-                const tolText = tolChar && TOL_LETTERS[tolChar] ? TOL_LETTERS[tolChar] : '±10% / ±20%';
-
-                out.innerHTML = `
-                    <div class="info-row">Indukcyjność: <span>${formatHenries(uH)}</span> (${uH} µH)</div>
-                    <div class="info-row">Tolerancja: <span>${tolText}</span></div>
-                    <div class="info-row" style="font-size:12px; color:var(--text-muted);">W cewkach SMD podstawową jednostką kodu jest mikrohenr (µH).</div>
-                `;
-                return;
-            }
-
-            out.innerHTML = '⚠️ Nie rozpoznano kodu cewki. Spróbuj np. <b>101</b>, <b>4R7</b>, <b>220</b> lub przełącz na paski barwne.';
-        }
-
-        // =========================================================================
-        // SEKCJA ASYSTENTA: R, C, L + PARSER JĘZYKA NATURALNEGO
-        // =========================================================================
-
-        function switchAssistantSub(sub) {
-            ['text', 'R', 'C', 'L'].forEach(s => {
-                document.getElementById('asub-' + s).classList.toggle('active', s === sub);
-                document.getElementById('assistant-view-' + s).style.display = s === sub ? 'block' : 'none';
-            });
-        }
-
-        function findNearestE24(targetOhms) {
-            if (targetOhms <= 0) return 10;
-            const exp = Math.floor(Math.log10(targetOhms)) - 1;
-            let best = 10, minErr = Infinity;
-            for (let e = exp - 1; e <= exp + 1; e++) {
-                for (const base of E24) {
-                    const cand = base * Math.pow(10, e);
-                    const err = Math.abs(cand - targetOhms);
-                    if (err < minErr) { minErr = err; best = cand; }
-                }
-            }
-            return best;
-        }
-
-        function findVoltageDividerPair(vin, vout) {
-            const ratio = vout / vin;
-            let bestPair = null, minErr = Infinity;
-            const mults = [100, 1000, 10000];
-            for (const m1 of mults) {
-                for (const b1 of E24) {
-                    const r1 = b1 * m1;
-                    for (const m2 of mults) {
-                        for (const b2 of E24) {
-                            const r2 = b2 * m2;
-                            const actualVout = vin * (r2 / (r1 + r2));
-                            const err = Math.abs(actualVout - vout);
-                            if (err < minErr) {
-                                minErr = err;
-                                bestPair = { r1, r2, actualVout };
-                            }
-                        }
-                    }
-                }
-            }
-            return bestPair;
-        }
-
-        function calcVoltageDivider() {
-            const vin = parseFloat(document.getElementById('r-vin').value);
-            const vout = parseFloat(document.getElementById('r-vout').value);
-            const out = document.getElementById('asst-R-result');
-
-            if (!vin || !vout || vout >= vin || vout <= 0) {
-                out.innerHTML = '⚠️ Napięcie wyjściowe (U wyj.) musi być większe od 0 i mniejsze od wejściowego (U wej.).';
-                return;
-            }
-
-            const pair = findVoltageDividerPair(vin, vout);
-            out.innerHTML = `
-                <div class="info-row">Górny rezystor R1 (do +${vin}V): <span>${formatOhms(pair.r1)}</span></div>
-                <div class="info-row">Dolny rezystor R2 (do GND): <span>${formatOhms(pair.r2)}</span></div>
-                <div class="info-row">Rzeczywiste U wyj.: <span>${pair.actualVout.toFixed(2)} V</span></div>
-                <div class="info-row" style="font-size:12px; color:var(--text-muted);">Połącz R1 i R2 szeregowo – napięcie ${pair.actualVout.toFixed(2)} V odbierzesz ze środka między nimi.</div>
-            `;
-        }
-
-        function toggleCCalcFields() {
-            const mode = document.getElementById('c-calc-mode').value;
-            document.getElementById('c-field-filter').style.display = mode === 'filter' ? 'block' : 'none';
-            document.getElementById('c-field-decoupling').style.display = mode === 'decoupling' ? 'block' : 'none';
-            document.getElementById('c-field-tau').style.display = mode === 'tau' ? 'flex' : 'none';
-        }
-
-        function calcCapacitorAssistant() {
-            const mode = document.getElementById('c-calc-mode').value;
-            const out = document.getElementById('asst-C-result');
-
-            if (mode === 'filter') {
-                const f = parseFloat(document.getElementById('c-freq').value);
-                if (!f || f <= 0) { out.innerHTML = '⚠️ Podaj dodatnią częstotliwość w Hz.'; return; }
-                const cOptions = [100e-9, 10e-9, 1e-9, 1e-6];
-                let chosenC = 10e-9;
-                for (const c of cOptions) {
-                    const rIdeal = 1 / (2 * Math.PI * f * c);
-                    if (rIdeal >= 100 && rIdeal <= 100000) { chosenC = c; break; }
-                }
-                const rIdeal = 1 / (2 * Math.PI * f * chosenC);
-                const rE24 = findNearestE24(rIdeal);
-                const realF = 1 / (2 * Math.PI * rE24 * chosenC);
-
-                out.innerHTML = `
-                    <div class="info-row">Para dla f ≈ ${f} Hz (filtr dolnoprzepustowy RC):</div>
-                    <div class="info-row">Rezystor R: <span>${formatOhms(rE24)}</span></div>
-                    <div class="info-row">Kondensator C: <span>${formatFarads(chosenC * 1e12)}</span></div>
-                    <div class="info-row">Dokładne odcięcie (-3 dB): <span>${realF.toFixed(1)} Hz</span></div>
-                `;
-            } else if (mode === 'decoupling') {
-                const chip = document.getElementById('c-chip').value;
-                const tips = {
-                    esp32: 'Dla <b>ESP32 / ESP8266</b> użyj ceramicznego <span>100 nF</span> (kod 104) jak najbliżej każdego pinu 3V3 oraz elektrolitycznego/tantalowego <span>10 µF – 47 µF</span> na głównej linii zasilania, aby stłumić skoki prądu przy nadawaniu Wi-Fi.',
-                    stm32: 'Dla <b>STM32</b> daj <span>100 nF</span> (104) na każdą parę VDD/VSS oraz <span>4.7 µF – 10 µF</span> zbiorczo przy zasilaniu głównym.',
-                    avr: 'Dla <b>Arduino / ATmega328P</b> zastosuj <span>100 nF</span> (104) między VCC a GND oraz <span>100 nF</span> na pinie AREF.',
-                    opamp: 'Dla <b>wzmacniacza operacyjnego</b> daj <span>100 nF</span> ceramiczny bezpośrednio przy nóżkach zasilania oraz <span>10 µF</span> elektrolityczny dla niskich częstotliwości.',
-                    motor: 'Przy <b>silnikach / przekaźnikach</b> daj elektrolit <span>100 µF – 470 µF</span> (min. 25V) jako bufor energii oraz ceramiczny <span>100 nF</span> równolegle na zaciskach silnika.'
-                };
-                out.innerHTML = tips[chip];
-            } else if (mode === 'tau') {
-                const r = parseFloat(document.getElementById('c-tau-r').value);
-                const cUf = parseFloat(document.getElementById('c-tau-c').value);
-                if (!r || !cUf || r <= 0 || cUf <= 0) { out.innerHTML = '⚠️ Podaj dodatnie wartości R i C.'; return; }
-                const tau = r * (cUf * 1e-6);
-                const full = 5 * tau;
-                out.innerHTML = `
-                    <div class="info-row">Stała czasowa τ (63,2% naładowania): <span>${tau < 1 ? (tau * 1000).toFixed(1) + ' ms' : tau.toFixed(3) + ' s'}</span></div>
-                    <div class="info-row">Pełne naładowanie 5τ (~99,3%): <span>${full < 1 ? (full * 1000).toFixed(1) + ' ms' : full.toFixed(3) + ' s'}</span></div>
-                `;
-            }
-        }
-
-        function toggleLCalcFields() {
-            const mode = document.getElementById('l-calc-mode').value;
-            document.getElementById('l-field-res').style.display = mode === 'resonance' ? 'block' : 'none';
-            document.getElementById('l-field-sat').style.display = mode === 'saturation' ? 'flex' : 'none';
-        }
-
-        function calcInductorAssistant() {
-            const mode = document.getElementById('l-calc-mode').value;
-            const out = document.getElementById('asst-L-result');
-            out.classList.remove('warn');
-
-            if (mode === 'resonance') {
-                const f = parseFloat(document.getElementById('l-freq').value);
-                if (!f || f <= 0) { out.innerHTML = '⚠️ Podaj dodatnią częstotliwość w Hz.'; return; }
-                let lHenries = 100e-6;
-                if (f > 1e6) lHenries = 10e-6;
-                if (f < 10e3) lHenries = 1e-3;
-                const cFarads = 1 / (Math.pow(2 * Math.PI * f, 2) * lHenries);
-
-                out.innerHTML = `
-                    <div class="info-row">Rezonans dla f = ${f} Hz:</div>
-                    <div class="info-row">Cewka L: <span>${formatHenries(lHenries * 1e6)}</span></div>
-                    <div class="info-row">Kondensator C: <span>${formatFarads(cFarads * 1e12)}</span></div>
-                    <div class="info-row" style="font-size:12px; color:var(--text-muted);">Połącz L i C równolegle (filtr pasmowo-zaporowy) lub szeregowo (filtr pasmowo-przepustowy).</div>
-                `;
-            } else if (mode === 'saturation') {
-                const isat = parseFloat(document.getElementById('l-isat').value);
-                const iload = parseFloat(document.getElementById('l-iload').value);
-                if (!isat || !iload || isat <= 0 || iload <= 0) { out.innerHTML = '⚠️ Podaj dodatnie wartości prądu w mA.'; return; }
-
-                if (iload > isat) {
-                    out.classList.add('warn');
-                    out.innerHTML = `⚠️ <b>UWAGA! Przekroczony prąd nasycenia!</b><br>Ta cewka wytrzymuje tylko <span>${isat} mA</span>, a Twój układ pobiera <span>${iload} mA</span>. Rdzeń wejdzie w nasycenie, a uzwojenie przegrzeje się i spali! Dobierz cewkę o Isat min. <span>${Math.round(iload * 1.3)} mA</span>.`;
-                } else if (iload > isat * 0.8) {
-                    out.classList.add('warn');
-                    out.innerHTML = `⚠️ <b>Blisko granicy nasycenia:</b> Układ pobiera <span>${iload} mA</span> przy limicie cewki <span>${isat} mA</span> (zapas poniżej 20%).`;
-                } else {
-                    out.innerHTML = `✅ <b>Bezpieczny zapas prądowy:</b> Pobór <span>${iload} mA</span> mieści się bezpiecznie poniżej prądu nasycenia cewki (<span>${isat} mA</span>).`;
-                }
-            }
-        }
-
-        function runPromptExample(text) {
-            document.getElementById('asst-prompt').value = text;
-            processAssistantPrompt();
-        }
-
-        function processAssistantPrompt() {
-            const raw = document.getElementById('asst-prompt').value.trim();
-            const text = raw.toLowerCase();
-            const out = document.getElementById('asst-text-result');
-            out.classList.remove('warn');
-
-            if (!text) {
-                out.innerHTML = 'Wpisz swoje pytanie powyżej (np. <i>„chcę zmienić napięcie z 5V na 3.3V”</i>).';
-                return;
-            }
-
-            if (text.includes('led') || text.includes('diod')) {
-                const vMatch = text.match(/(\d+(?:[.,]\d+)?)\s*v/);
-                const vcc = vMatch ? parseFloat(vMatch[1].replace(',', '.')) : 5;
-                const vLed = text.includes('niebiesk') || text.includes('biał') ? 3.2 : 2.0;
-                const iLed = 0.015;
-                if (vcc <= vLed) {
-                    out.innerHTML = `⚠️ Napięcie zasilania (${vcc} V) jest za niskie dla tej diody LED (wymaga ok. ${vLed} V).`;
-                    return;
-                }
-                const rIdeal = (vcc - vLed) / iLed;
-                const rE24 = findNearestE24(rIdeal);
-                out.innerHTML = `
-                    <div class="info-row">Rezystor ograniczający do diody LED (${vcc} V): <span>${formatOhms(rE24)}</span></div>
-                    <div class="info-row" style="font-size:12px; color:var(--text-muted);">Założono spadek na diodzie ~${vLed} V i bezpieczny prąd ok. 15 mA.</div>
-                `;
-                return;
-            }
-
-            const volts = [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*v/g)].map(m => parseFloat(m[1].replace(',', '.')));
-            if (volts.length >= 2 || text.includes('dzielnik') || text.includes('napięci')) {
-                const vin = volts[0] || 5;
-                const vout = volts[1] || 3.3;
-                if (vout >= vin || vout <= 0) {
-                    out.innerHTML = `⚠️ Dzielnik rezystorowy potrafi tylko obniżyć napięcie (U wyj. musi być mniejsze niż U wej.).`;
-                    return;
-                }
-                const pair = findVoltageDividerPair(vin, vout);
-                out.innerHTML = `
-                    <div class="info-row">Dzielnik napięcia <span>${vin} V → ${vout} V</span>:</div>
-                    <div class="info-row">• Rezystor R1 (od +${vin} V): <span>${formatOhms(pair.r1)}</span></div>
-                    <div class="info-row">• Rezystor R2 (do masy GND): <span>${formatOhms(pair.r2)}</span></div>
-                    <div class="info-row">Uzyskane napięcie na środku dzielnika: <span>${pair.actualVout.toFixed(2)} V</span></div>
-                `;
-                return;
-            }
-
-            if (text.includes('decoupling') || text.includes('odsprzęg') || text.includes('esp') || text.includes('stm') || text.includes('arduino')) {
-                let chip = 'esp32';
-                if (text.includes('stm')) chip = 'stm32';
-                else if (text.includes('arduino') || text.includes('atmega')) chip = 'avr';
-                document.getElementById('c-calc-mode').value = 'decoupling';
-                document.getElementById('c-chip').value = chip;
-                toggleCCalcFields();
-                calcCapacitorAssistant();
-                out.innerHTML = document.getElementById('asst-C-result').innerHTML;
-                return;
-            }
-
-            if (text.includes('rezonans') || text.includes('lc') || text.includes('cewk')) {
-                const fMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(hz|khz|mhz)/i);
-                let freq = 100000;
-                if (fMatch) {
-                    freq = parseFloat(fMatch[1].replace(',', '.'));
-                    const u = fMatch[2].toLowerCase();
-                    if (u === 'khz') freq *= 1e3;
-                    if (u === 'mhz') freq *= 1e6;
-                }
-                document.getElementById('l-calc-mode').value = 'resonance';
-                document.getElementById('l-freq').value = freq;
-                toggleLCalcFields();
-                calcInductorAssistant();
-                out.innerHTML = document.getElementById('asst-L-result').innerHTML;
-                return;
-            }
-
-            if (text.includes('filtr') || text.includes('szum') || text.includes('hz')) {
-                const fMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(hz|khz|mhz)/i);
-                let freq = 1000;
-                if (fMatch) {
-                    freq = parseFloat(fMatch[1].replace(',', '.'));
-                    const u = fMatch[2].toLowerCase();
-                    if (u === 'khz') freq *= 1e3;
-                    if (u === 'mhz') freq *= 1e6;
-                }
-                document.getElementById('c-calc-mode').value = 'filter';
-                document.getElementById('c-freq').value = freq;
-                toggleCCalcFields();
-                calcCapacitorAssistant();
-                out.innerHTML = document.getElementById('asst-C-result').innerHTML;
-                return;
-            }
-
-            out.innerHTML = 'Nie rozpoznałem dokładnych parametrów. Spróbuj wpisać np. <b>„zmienić napięcie z 5V na 3.3V”</b>, <b>„dioda LED 5V”</b>, <b>„filtr 1 kHz”</b> lub użyj zakładek R / C / L powyżej.';
+            document.getElementById('eyebrows-searching').style.display = 'block';
+            document.getElementById('eyebrows-found').style.display = 'none';
+            document.getElementById('eyes-searching').style.display = 'block';
+            document.getElementById('eyes-found').style.display = 'none';
+            document.getElementById('mouth-searching').style.display = 'block';
+            document.getElementById('mouth-found').style.display = 'none';
         }
 
         initApp();
