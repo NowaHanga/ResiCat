@@ -270,6 +270,23 @@
             pointer-events: none;
         }
 
+        #band-editor {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 6px 0;
+        }
+
+        #band-editor select {
+            flex: 1 1 45%;
+            background: var(--bg-color);
+            color: var(--text-main);
+            border: 2px solid #33334d;
+            border-radius: 8px;
+            padding: 8px 4px;
+            font-size: 13px;
+        }
+
         #manual-shutter-container {
             display: none;
             flex-direction: column;
@@ -504,11 +521,15 @@
         const ROI_FRACTION = 0.7;   // taki sam jak "height" w #roi-guide
         const CONF_THRESHOLD = 0.22;
         const RESCUE_THRESHOLD = 0.03; // niższy próg tylko przy szukaniu zgubionego paska
-        const WINDOW_SIZE = 8;      // z ilu ostatnich klatek głosujemy
-        const MIN_AGREE = 5;        // ile klatek musi widzieć tyle samo pasków
+        const WINDOW_SIZE = 6;      // z ilu ostatnich klatek głosujemy
+        const MIN_AGREE = 3;          // ile klatek musi widzieć tyle samo pasków
         const ALT_RATIO = 0.15;     // alternatywny kolor musi mieć >= 15% wyniku najlepszego
 
+        const BODY_ZOOM = 2.5;      // bok wycinka = 2.5 x szerokość korpusu (dobrane na zdjęciach testowych)
+        const AUTO_TIMEOUT_MS = 5000; // po tym czasie pokazujemy najlepszą propozycję
+
         let frameBuffer = [];
+        let firstSeen = 0;          // kiedy w trybie auto pierwszy raz zobaczyliśmy rezystor
         let loopId = 0;             // pilnuje, żeby działała tylko jedna pętla
         let inferenceBusy = false;
 
@@ -557,7 +578,7 @@
         async function startCamera() {
             try {
                 mediaStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment' } 
+                    video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } }
                 });
                 video.srcObject = mediaStream;
             } catch (err) {
@@ -611,15 +632,43 @@
             }
         }
 
-        // Wycinamy kwadrat ze środka kadru: bez rozciągania obrazu i z większymi paskami
-        function drawRoi() {
-            const vw = video.videoWidth, vh = video.videoHeight;
-            // Obszar widoczny w ramce 4:3 (object-fit: cover)
-            const visibleW = Math.min(vw, vh * 4 / 3);
-            const visibleH = Math.min(vh, vw * 3 / 4);
-            const side = Math.min(visibleW, visibleH) * ROI_FRACTION;
-            aiCtx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side,
-                            0, 0, INPUT_SIZE, INPUT_SIZE);
+        // Uruchamia model na kwadratowym wycinku źródła (video lub zatrzymanej klatki)
+        async function detect(source, cx, cy, side) {
+            aiCtx.fillStyle = '#808080';
+            aiCtx.fillRect(0, 0, INPUT_SIZE, INPUT_SIZE);
+            aiCtx.drawImage(source, cx - side / 2, cy - side / 2, side, side, 0, 0, INPUT_SIZE, INPUT_SIZE);
+            const imgData = aiCtx.getImageData(0, 0, INPUT_SIZE, INPUT_SIZE).data;
+            const pixels = INPUT_SIZE * INPUT_SIZE;
+            const float32Data = new Float32Array(3 * pixels);
+            for (let i = 0; i < pixels; i++) {
+                float32Data[i] = imgData[i * 4] / 255.0;
+                float32Data[i + pixels] = imgData[i * 4 + 1] / 255.0;
+                float32Data[i + 2 * pixels] = imgData[i * 4 + 2] / 255.0;
+            }
+            const feeds = {};
+            feeds[session.inputNames[0]] = new ort.Tensor('float32', float32Data, [1, 3, INPUT_SIZE, INPUT_SIZE]);
+            const results = await session.run(feeds);
+            const out = results[session.outputNames[0]];
+            return parseYOLOv8Output(out.data, out.dims, CONF_THRESHOLD);
+        }
+
+        // Etap 1: znajdź korpus w ramce. Etap 2: przybliż na niego i czytaj paski.
+        async function analyze(source, w, h, zooms) {
+            const side = Math.min(Math.min(w, h * 4 / 3), Math.min(h, w * 3 / 4)) * ROI_FRACTION;
+            const first = await detect(source, w / 2, h / 2, side);
+            const body = first.body;
+            if (!body) return [];
+
+            const scale = side / INPUT_SIZE;
+            const cx = w / 2 - side / 2 + body.x * scale;
+            const cy = h / 2 - side / 2 + body.y * scale;
+            const readings = [];
+            for (const zoom of zooms) {
+                const bands = await detect(source, cx, cy, body.w * scale * zoom);
+                bands.body = bands.body || body;
+                readings.push(bands);
+            }
+            return readings;
         }
 
         async function scanLoop(myId) {
@@ -628,46 +677,37 @@
             if (session && !inferenceBusy && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth) {
                 inferenceBusy = true;
                 try {
-                    drawRoi();
-                    const imgData = aiCtx.getImageData(0, 0, INPUT_SIZE, INPUT_SIZE).data;
-                    const pixels = INPUT_SIZE * INPUT_SIZE;
-                    const float32Data = new Float32Array(3 * pixels);
-                    for (let i = 0; i < pixels; i++) {
-                        float32Data[i] = imgData[i * 4] / 255.0;
-                        float32Data[i + pixels] = imgData[i * 4 + 1] / 255.0;
-                        float32Data[i + 2 * pixels] = imgData[i * 4 + 2] / 255.0;
-                    }
-
-                    const feeds = {};
-                    feeds[session.inputNames[0]] = new ort.Tensor('float32', float32Data, [1, 3, INPUT_SIZE, INPUT_SIZE]);
-                    const results = await session.run(feeds);
+                    // Zapisujemy klatkę, żeby oba etapy i zdjęcie wynikowe dotyczyły tego samego obrazu
+                    const frame = grabFrame();
+                    const [bands] = await analyze(frame, frame.width, frame.height, [BODY_ZOOM]);
                     if (!isScanning || myId !== loopId) return;
 
-                    const out = results[session.outputNames[0]];
-                    const bands = parseYOLOv8Output(out.data, out.dims, CONF_THRESHOLD);
+                    document.getElementById('model-status').innerText = !bands ? 'Nie widzę rezystora' :
+                        'Widzę: ' + (bands.length
+                            ? bands.map(b => `${b.label} ${Math.round(b.score * 100)}%${b.rescued ? '*' : ''}`).join(' | ')
+                            : 'korpus, bez pasków');
 
-                    // Podgląd: co model widzi w tej chwili
-                    document.getElementById('model-status').innerText = 'Widzę: ' + (bands.length
-                        ? bands.map(b => `${b.label} ${Math.round(b.score * 100)}%${b.rescued ? '*' : ''}`).join(' | ')
-                        : 'brak pasków');
-
-                    // Puste klatki też trafiają do bufora, więc stare odczyty same wypadają
-                    frameBuffer.push(bands);
+                    frameBuffer.push(bands || []);
                     if (frameBuffer.length > WINDOW_SIZE) frameBuffer.shift();
 
                     if (currentMode === 'auto') {
+                        if (bands && !firstSeen) firstSeen = Date.now();
+                        if (!bands && frameBuffer.slice(-3).every(f => !f.body)) firstSeen = 0;
+
                         const vote = voteBands(frameBuffer);
-                        const statusLabel = document.getElementById('status-label');
-                        if (vote && vote.agree >= MIN_AGREE) {
-                            const result = calculateResistor(vote.bands);
-                            if (result) {
-                                await handleResistorFound(result);
-                                return;
-                            }
-                            statusLabel.innerText = 'NIEPEWNE...';
-                        } else {
-                            statusLabel.innerText = vote ? `ŁAPIĘ (${vote.agree}/${MIN_AGREE})` : 'SZUKAM...';
+                        const result = vote ? calculateResistor(vote.bands) : null;
+                        const timedOut = firstSeen && Date.now() - firstSeen > AUTO_TIMEOUT_MS;
+
+                        if (result && (vote.agree >= MIN_AGREE || timedOut)) {
+                            result.unsure = vote.agree < MIN_AGREE;
+                            await handleResistorFound(result, frame);
+                            return;
                         }
+                        if (timedOut) {
+                            await handleResistorFound(emptyResult(frameBuffer), frame);
+                            return;
+                        }
+                        document.getElementById('status-label').innerText = firstSeen ? 'CZYTAM...' : 'SZUKAM...';
                     }
                 } catch (err) {
                     console.error("Błąd detekcji w pętli:", err);
@@ -676,7 +716,15 @@
                 }
             }
 
-            setTimeout(() => requestAnimationFrame(() => scanLoop(myId)), 60);
+            setTimeout(() => requestAnimationFrame(() => scanLoop(myId)), 30);
+        }
+
+        function grabFrame() {
+            const c = document.createElement('canvas');
+            c.width = video.videoWidth;
+            c.height = video.videoHeight;
+            c.getContext('2d').drawImage(video, 0, 0);
+            return c;
         }
 
         function parseYOLOv8Output(data, dims, confThreshold) {
@@ -743,6 +791,7 @@
                     kept.sort((a, b) => a.x - b.x);
                 }
             }
+            kept.body = body;
             return kept;
         }
 
@@ -750,9 +799,9 @@
         function voteBands(frames) {
             const groups = {};
             for (const f of frames) {
-                if (f.length >= 3 && f.length <= 6) (groups[f.length] ||= []).push(f);
+                if (f.length >= 4 && f.length <= 6) (groups[f.length] ||= []).push(f);
             }
-            const best = Object.values(groups).sort((a, b) => b.length - a.length || b[0].length - a[0].length)[0];
+            const best = Object.values(groups).sort((a, b) => b.length - a.length || a[0].length - b[0].length)[0];
             if (!best) return null;
 
             const bands = best[0].map((_, pos) => {
@@ -767,17 +816,79 @@
             return { bands, agree: best.length };
         }
 
+        // Jedno kliknięcie = zawsze odpowiedź. Analizujemy zatrzymaną klatkę w 3 przybliżeniach.
         async function takeManualPhoto() {
-            if (!isScanning) return;
+            if (!isScanning || !session || !video.videoWidth) return;
+            const frame = grabFrame();
+            isScanning = false;     // zatrzymuje pętlę podglądu
+            const myId = ++loopId;
+            document.getElementById('status-label').innerText = 'ANALIZUJĘ...';
 
-            // Bez zgadywania: jeśli nie ma odczytu, mówimy o tym użytkownikowi
-            const vote = voteBands(frameBuffer);
-            const result = vote && vote.agree >= 2 ? calculateResistor(vote.bands) : null;
-            if (!result) {
-                document.getElementById('status-label').innerText = 'SPRÓBUJ JESZCZE';
+            while (inferenceBusy) await new Promise(r => setTimeout(r, 30));
+            inferenceBusy = true;
+            let readings = [];
+            try {
+                readings = await analyze(frame, frame.width, frame.height,
+                                         [BODY_ZOOM, BODY_ZOOM * 0.85, BODY_ZOOM * 1.2]);
+            } catch (err) {
+                console.error("Błąd analizy zdjęcia:", err);
+            } finally {
+                inferenceBusy = false;
+            }
+            if (myId !== loopId) return;   // w międzyczasie zmieniono tryb
+
+            if (!readings.length) {
+                isScanning = true;
+                scanLoop(myId);
+                document.getElementById('status-label').innerText = 'BRAK REZYSTORA';
                 return;
             }
-            await handleResistorFound(result);
+            const vote = voteBands(readings);
+            let result = vote ? calculateResistor(vote.bands) : null;
+            if (result) result.unsure = vote.agree < 2;
+            await handleResistorFound(result || emptyResult(readings), frame);
+        }
+
+        // Gdy nie da się wyliczyć wartości: pokazujemy to, co widać, a resztę wybiera użytkownik
+        function emptyResult(readings) {
+            const best = [...readings].sort((a, b) => b.length - a.length)[0] || [];
+            const labels = best.slice(0, 6).map(b => b.label);
+            if (labels.length === 3 && labels[0] === "Złoty") labels.reverse();
+            if (labels.length === 3 && labels[2] === "Złoty") labels.splice(2, 0, "");
+            while (labels.length < 4) labels.push("");
+            return { resistance: null, labels };
+        }
+
+        // Wartość z kolorów wybranych przez użytkownika (bez żadnego zgadywania)
+        function computeFromLabels(labels) {
+            const digits = labels.length <= 4 ? 2 : 3;
+            const info = labels.map(l => COLOR_VALUES[l]);
+            if (info.slice(0, digits).some(v => v?.digit === undefined)) return null;
+            const mult = info[digits]?.mult;
+            const tol = info[digits + 1]?.tol;
+            if (mult === undefined || tol === undefined) return null;
+            const base = info.slice(0, digits).reduce((acc, v) => acc * 10 + v.digit, 0);
+            return { resistance: formatOhms(base * mult), tolerance: `±${tol}%` };
+        }
+
+        function showBandEditor(labels) {
+            const box = document.getElementById('band-editor');
+            box.innerHTML = '';
+            labels.forEach((label, i) => {
+                const select = document.createElement('select');
+                select.setAttribute('aria-label', `Pasek ${i + 1}`);
+                select.add(new Option('? wybierz', ''));
+                Object.keys(COLOR_VALUES).forEach(c => select.add(new Option(c, c)));
+                select.value = label;
+                select.onchange = () => {
+                    labels[i] = select.value;
+                    const r = computeFromLabels(labels);
+                    document.getElementById('res-value').innerText = r ? r.resistance : '—';
+                    document.getElementById('res-tol').innerText = r ? r.tolerance : '—';
+                    document.getElementById('res-note').innerText = r ? 'Wartość z kolorów poprawionych ręcznie.' : 'Wybierz poprawne kolory.';
+                };
+                box.appendChild(select);
+            });
         }
 
         // Typowe wartości produkowanych rezystorów
@@ -792,7 +903,7 @@
         // Szukamy najbardziej prawdopodobnego zestawu kolorów, który ma sens elektrycznie
         function decodeDirection(bands) {
             const n = bands.length;
-            if (n < 3 || n > 6) return null;
+            if (n < 4 || n > 6) return null;
             const digits = n <= 4 ? 2 : 3;
 
             const options = bands.map(b => {
@@ -865,14 +976,14 @@
             };
         }
 
-        async function handleResistorFound(result) {
+        async function handleResistorFound(result, frame) {
             isScanning = false;
             frameBuffer = [];
 
             frozenCanvas.width = video.videoWidth;
             frozenCanvas.height = video.videoHeight;
             const fCtx = frozenCanvas.getContext('2d');
-            fCtx.drawImage(video, 0, 0, frozenCanvas.width, frozenCanvas.height);
+            fCtx.drawImage(frame, 0, 0, frozenCanvas.width, frozenCanvas.height);
 
             video.style.display = 'none';
             frozenCanvas.style.display = 'block';
@@ -882,7 +993,7 @@
             await turnOffFlashlight();
 
             const statusLabel = document.getElementById('status-label');
-            statusLabel.innerText = 'MAM!!!';
+            statusLabel.innerText = result.resistance ? 'MAM!!!' : 'POPRAW';
             document.getElementById('status-text').classList.add('found');
 
             document.getElementById('reset-btn').style.display = 'block';
@@ -903,22 +1014,25 @@
             const infoCard = document.getElementById('info-card');
             const infoContent = document.getElementById('info-content');
             
-            let html = `<div class="info-row">Wartość: <span>${result.resistance}</span></div>`;
-            html += `<div class="info-row">Tolerancja: <span>${result.tolerance}</span></div>`;
-            html += `<div class="info-row">Pewność modelu: <span>${result.confidence}%</span></div>`;
+            let note = 'Porównaj kolory z rezystorem. Błędny pasek popraw dotknięciem.';
+            if (!result.resistance) {
+                note = '⚠️ Nie udało się odczytać wszystkich pasków. Wybierz kolory ręcznie.';
+            } else if (result.unsure || result.corrected || result.rescued || result.ambiguous || result.confidence < 60) {
+                note = '⚠️ NIEPEWNY ODCZYT - to tylko propozycja. Sprawdź każdy pasek!';
+            }
+
+            let html = `<div class="info-row">Wartość: <span id="res-value">${result.resistance || '—'}</span></div>`;
+            html += `<div class="info-row">Tolerancja: <span id="res-tol">${result.tolerance || '—'}</span></div>`;
+            if (result.resistance) html += `<div class="info-row">Pewność modelu: <span>${result.confidence}%</span></div>`;
             html += `<hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">`;
-            html += `<div class="info-row" style="font-size: 12px; color: var(--text-muted);">Paski (${result.labels.length}): ${result.labels.join(', ')}</div>`;
-            if (result.corrected) {
-                html += `<div class="info-row" style="font-size: 12px;">⚠️ Kolor skorygowany do typowej wartości - sprawdź paski.</div>`;
-            }
-            if (result.rescued) {
-                html += `<div class="info-row" style="font-size: 12px;">⚠️ Jeden pasek był słabo widoczny - sprawdź wynik.</div>`;
-            }
+            html += `<div id="band-editor"></div>`;
+            html += `<div id="res-note" class="info-row" style="font-size: 12px;">${note}</div>`;
             if (result.ambiguous) {
-                html += `<div class="info-row" style="font-size: 12px;">⚠️ Czytając od drugiej strony: ${result.otherResistance}</div>`;
+                html += `<div class="info-row" style="font-size: 12px;">Czytając od drugiej strony: ${result.otherResistance}</div>`;
             }
             
             infoContent.innerHTML = html;
+            showBandEditor([...result.labels]);
             infoCard.style.display = 'block';
         }
 
@@ -934,6 +1048,7 @@
 
         function setSearchingUI() {
             frameBuffer = [];
+            firstSeen = 0;
             const statusLabel = document.getElementById('status-label');
             statusLabel.innerText = currentMode === 'manual' ? 'MANUAL' : 'SZUKAM...';
             document.getElementById('status-text').classList.remove('found');
