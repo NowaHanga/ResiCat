@@ -503,6 +503,7 @@
         const INPUT_SIZE = 320;     // musi być zgodne z imgsz przy eksporcie ONNX
         const ROI_FRACTION = 0.7;   // taki sam jak "height" w #roi-guide
         const CONF_THRESHOLD = 0.22;
+        const RESCUE_THRESHOLD = 0.03; // niższy próg tylko przy szukaniu zgubionego paska
         const WINDOW_SIZE = 8;      // z ilu ostatnich klatek głosujemy
         const MIN_AGREE = 5;        // ile klatek musi widzieć tyle samo pasków
         const ALT_RATIO = 0.15;     // alternatywny kolor musi mieć >= 15% wyniku najlepszego
@@ -645,6 +646,11 @@
                     const out = results[session.outputNames[0]];
                     const bands = parseYOLOv8Output(out.data, out.dims, CONF_THRESHOLD);
 
+                    // Podgląd: co model widzi w tej chwili
+                    document.getElementById('model-status').innerText = 'Widzę: ' + (bands.length
+                        ? bands.map(b => `${b.label} ${Math.round(b.score * 100)}%${b.rescued ? '*' : ''}`).join(' | ')
+                        : 'brak pasków');
+
                     // Puste klatki też trafiają do bufora, więc stare odczyty same wypadają
                     frameBuffer.push(bands);
                     if (frameBuffer.length > WINDOW_SIZE) frameBuffer.shift();
@@ -698,7 +704,7 @@
                     if (score > best) { best = score; label = CLASS_NAMES[c]; }
                 }
 
-                if (best > confThreshold) candidates.push({ label, score: best, scores, x, y, w, h });
+                if (best > RESCUE_THRESHOLD) candidates.push({ label, score: best, scores, x, y, w, h });
             }
 
             // Odrzucamy "paski" wykryte poza korpusem (tło, cienie)
@@ -712,13 +718,32 @@
             usable.sort((a, b) => b.score - a.score);
             const kept = [];
             for (const d of usable) {
+                if (d.score <= confThreshold) continue;
                 const duplicate = kept.some(k => {
                     const overlap = Math.min(d.x + d.w / 2, k.x + k.w / 2) - Math.max(d.x - d.w / 2, k.x - k.w / 2);
                     return overlap > 0.5 * Math.min(d.w, k.w);
                 });
                 if (!duplicate) kept.push(d);
             }
-            return kept.sort((a, b) => a.x - b.x);
+            kept.sort((a, b) => a.x - b.x);
+
+            // RATUNEK: 3 paski ze złotym na końcu = jednego paska brakuje (powinny być 4).
+            // Szukamy słabszej detekcji w przerwie między złotym a pozostałymi paskami.
+            const goldFirst = kept[0]?.label === "Złoty";
+            const goldLast = kept[kept.length - 1]?.label === "Złoty";
+            if (body && kept.length === 3 && goldFirst !== goldLast) {
+                const missing = usable.find(d =>   // usable jest posortowane od najpewniejszej
+                    d.label !== "Złoty" &&
+                    d.x > kept[0].x && d.x < kept[2].x &&
+                    kept.every(k => Math.abs(d.x - k.x) > 0.8 * (d.w + k.w) / 2) &&
+                    // musi leżeć w przerwie sąsiadującej ze złotym paskiem
+                    (goldLast ? d.x > kept[1].x : d.x < kept[1].x));
+                if (missing) {
+                    kept.push({ ...missing, rescued: true });
+                    kept.sort((a, b) => a.x - b.x);
+                }
+            }
+            return kept;
         }
 
         // Głosowanie z wielu klatek: uśredniamy wyniki kolorów dla każdej pozycji
@@ -737,7 +762,7 @@
                         scores[color] = (scores[color] || 0) + s / best.length;
                     }
                 }
-                return { scores };
+                return { scores, rescued: best.filter(f => f[pos].rescued).length > best.length / 2 };
             });
             return { bands, agree: best.length };
         }
@@ -789,6 +814,8 @@
                 if (digitInfo.some(v => v?.digit === undefined) || digitInfo[0].digit === 0) return;
                 const mult = info[digits]?.mult;
                 if (mult === undefined) return;
+                // 3 paski ze złotym na końcu to prawie zawsze zgubiony pasek, nie pokazujemy wyniku
+                if (n === 3 && chosen[2].label === "Złoty") return;
                 const tol = n > 3 ? info[digits + 1]?.tol : 20;
                 if (tol === undefined) return;
                 const base = digitInfo.reduce((acc, v) => acc * 10 + v.digit, 0);
@@ -831,6 +858,7 @@
                 tolerance: `±${best.tol}%`,
                 confidence: Math.round(best.confidence * 100),
                 labels: best.labels,
+                rescued: bands.some(b => b.rescued),
                 corrected: best.corrected,
                 ambiguous: !!other && Math.abs(other.score - best.score) < 0.2 && other.ohms !== best.ohms,
                 otherResistance: other ? formatOhms(other.ohms) : null
@@ -882,6 +910,9 @@
             html += `<div class="info-row" style="font-size: 12px; color: var(--text-muted);">Paski (${result.labels.length}): ${result.labels.join(', ')}</div>`;
             if (result.corrected) {
                 html += `<div class="info-row" style="font-size: 12px;">⚠️ Kolor skorygowany do typowej wartości - sprawdź paski.</div>`;
+            }
+            if (result.rescued) {
+                html += `<div class="info-row" style="font-size: 12px;">⚠️ Jeden pasek był słabo widoczny - sprawdź wynik.</div>`;
             }
             if (result.ambiguous) {
                 html += `<div class="info-row" style="font-size: 12px;">⚠️ Czytając od drugiej strony: ${result.otherResistance}</div>`;
