@@ -63,6 +63,10 @@
         }
 
         .modal-content {
+            max-height: 85vh;
+            overflow-y: auto;
+            box-sizing: border-box;
+            font-size: 14px;
             background-color: var(--card-bg);
             padding: 25px;
             border-radius: 16px;
@@ -278,7 +282,7 @@
         }
 
         #band-editor select {
-            flex: 1 1 45%;
+            flex: 1;
             background: var(--bg-color);
             color: var(--text-main);
             border: 2px solid #33334d;
@@ -351,6 +355,89 @@
             color: var(--text-muted);
             text-align: center;
         }
+
+        /* --- Zakładki i asystent --- */
+        .tab-bar { margin-bottom: 4px; }
+        .view { display: flex; flex-direction: column; align-items: center; width: 100%; }
+        .tool-view { display: none; max-width: 340px; }
+        .tab-bar .mode-btn { padding: 8px 20px; }
+        [hidden] { display: none !important; }
+        .wide { width: 100%; }
+        .tool-view label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); margin: 6px 0; min-width: 0; }
+        .tool-view input, .tool-view select {
+            width: 100%; box-sizing: border-box; background: var(--card-bg); color: var(--text-main);
+            border: 2px solid #33334d; border-radius: 10px; padding: 10px; font-size: 16px;
+        }
+        .fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+        .hint { font-size: 12px; color: var(--text-muted); text-align: center; margin: 6px 0; }
+        .big { font-size: 24px; font-weight: 900; color: var(--accent-yellow); margin: 6px 0; }
+        .helper-card pre { font-size: 12px; overflow-x: auto; background: var(--bg-color); padding: 8px; border-radius: 8px; }
+        #helper-input {
+            width: 100%; box-sizing: border-box; min-height: 70px; resize: vertical;
+            background: var(--card-bg); color: var(--text-main);
+            border: 2px solid #33334d; border-radius: 12px; padding: 10px;
+            font: inherit; font-size: 16px;
+        }
+        .examples { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+        .examples button {
+            background: transparent; color: var(--accent-blue); border: 1px solid var(--accent-blue);
+            border-radius: 12px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+        }
+        .helper-card {
+            width: 100%; box-sizing: border-box; background: var(--card-bg);
+            border-radius: 14px; padding: 14px; margin-top: 10px; font-size: 14px; line-height: 1.5;
+        }
+        .helper-card h3 { margin: 0 0 8px; font-size: 15px; color: var(--accent-mint); }
+        .helper-card ol, .helper-card ul { padding-left: 20px; margin: 6px 0; }
+        .helper-card li { margin-bottom: 6px; }
+        .helper-card svg { width: 100%; height: auto; }
+        .bands { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+        .chip {
+            display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
+            border: 1px solid #44445f; border-radius: 10px; padding: 3px 8px;
+        }
+        .chip i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #fff8; }
+
+        /* --- Numery pasków --- */
+        .band-slot { flex: 1 1 45%; display: flex; align-items: center; gap: 6px; }
+        .band-number {
+            flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--accent-blue);
+            color: #161622; font-weight: 900; font-size: 13px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .band-slot select { min-width: 0; }
+
+        /* --- Cieszący się kotek --- */
+        .cat-container.found svg { animation: cat-bounce 0.7s ease-in-out infinite; overflow: visible; }
+        .cat-container.found .ear-left-group,
+        .cat-container.found .ear-right-group,
+        .cat-container.found #mouth-found { transform-box: fill-box; }
+        .cat-container.found .ear-left-group { transform-origin: 50% 100%; animation: ear-left 0.45s ease-in-out infinite alternate; }
+        .cat-container.found .ear-right-group { transform-origin: 50% 100%; animation: ear-right 0.45s ease-in-out infinite alternate; }
+        .cat-container.found #mouth-found { transform-origin: 50% 0%; animation: mouth-happy 0.35s ease-in-out infinite alternate; }
+
+        @keyframes cat-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @keyframes ear-left { from { transform: rotate(-12deg); } to { transform: rotate(10deg); } }
+        @keyframes ear-right { from { transform: rotate(12deg); } to { transform: rotate(-10deg); } }
+        @keyframes mouth-happy { from { transform: scale(1, 0.55); } to { transform: scale(1.1, 1.2); } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cat-container.found svg, .cat-container.found svg * { animation: none !important; }
+        }
+
+        /* --- Karta wyniku dla C i L --- */
+        #cap-preview { width: 100%; aspect-ratio: 2 / 1; touch-action: none; border-radius: 10px; background: #0d0d14; display: block; cursor: grab; }
+        #info-card label.cap-label, #info-card .fields label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); margin: 6px 0; min-width: 0; }
+        #info-card input[type=text], #info-card input:not([type]), #info-card select {
+            background: var(--bg-color); color: var(--text-main); border: 2px solid #33334d;
+            border-radius: 8px; padding: 8px; font-size: 16px; width: 100%; box-sizing: border-box; min-width: 0;
+        }
+        #info-card input[type=text] { text-transform: uppercase; letter-spacing: 1px; }
+        #info-card input[type=range] { width: 100%; }
+        #info-card .fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+        #info-card details { margin: 6px 0; font-size: 13px; color: var(--accent-blue); }
+        #info-card summary { cursor: pointer; padding: 4px 0; }
+        .mini-btn { margin-top: 8px; background: transparent; color: var(--accent-blue); border: 1px solid var(--accent-blue); border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -359,13 +446,7 @@
 
     <div id="info-modal" onclick="toggleModal()">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <h3>Jak skanować rezystory?</h3>
-            <ul>
-                <li><strong>Tryb AUTO:</strong> Skieruj kamerę na rezystor – aplikacja automatycznie wychwyci paski i zrobi pomiar.</li>
-                <li><strong>Tryb MANUAL:</strong> Przytrzymaj rezystor w ramce i kliknij zielony przycisk migawki na dole.</li>
-                <li><strong>Kadr:</strong> Ułóż rezystor poziomo w żółtej ramce, na białym matowym tle.</li>
-                <li><strong>Oświetlenie:</strong> Najlepsze jest jasne, rozproszone światło. Latarka może powodować odblaski.</li>
-            </ul>
+            <div id="info-body"></div>
             <button class="close-btn" onclick="toggleModal()">Rozumiem</button>
         </div>
     </div>
@@ -384,12 +465,20 @@
             </span>CAT
         </h1>
         
-        <div class="mode-selector">
+        <nav class="mode-selector tab-bar">
+            <button id="tab-scan" class="mode-btn active" onclick="showTab('scan')">R</button>
+            <button id="tab-c" class="mode-btn" onclick="showTab('c')">C</button>
+            <button id="tab-l" class="mode-btn" onclick="showTab('l')">L</button>
+            <button id="tab-helper" class="mode-btn" onclick="showTab('helper')">Asystent</button>
+        </nav>
+
+        <div id="mode-bar" class="mode-selector">
             <button id="btn-auto" class="mode-btn active" onclick="setMode('auto')">Auto</button>
             <button id="btn-manual" class="mode-btn" onclick="setMode('manual')">Manual</button>
         </div>
     </header>
 
+    <main id="scanner-view" class="view">
     <div class="controls-bar">
         <button id="flashlight-btn" onclick="toggleFlashlight()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -477,6 +566,30 @@
     </div>
 
     <div id="model-status">Inicjalizacja aplikacji...</div>
+    </main>
+
+    <section id="helper-view" class="view tool-view">
+        <div data-mode="auto" class="wide">
+        <textarea id="helper-input" maxlength="300" aria-label="Czego potrzebujesz?" placeholder="Np. chcę zmienić napięcie z 5V na 3,3 - jakiego rezystora użyć?"></textarea>
+        <div class="examples">
+            <button onclick="useExample('Chcę zmienić napięcie z 5v na 3,3 jakiego rezystora użyć')">5V → 3,3V</button>
+            <button onclick="useExample('Czerwona dioda LED do 5V')">LED</button>
+            <button onclick="useExample('Filtr dolnoprzepustowy 1 kHz')">Filtr RC</button>
+            <button onclick="useExample('Czas ładowania 10k i 100uF')">Ładowanie</button>
+            <button onclick="useExample('Kondensatory dla ESP32')">ESP32</button>
+            <button onclick="useExample('Rezonans 7 MHz')">Rezonans</button>
+            <button onclick="useExample('Cewka 10uH mała SMD, układ pobiera 1A')">Cewka: prąd</button>
+            <button onclick="useExample('Filtr LC 10 kHz obciążenie 50 om')">Filtr LC</button>
+        </div>
+        <button class="close-btn" onclick="runHelper()">Pokaż odpowiedź</button>
+        </div>
+        <div data-mode="manual" class="wide" hidden>
+            <label>Kalkulator<select id="calc-type" onchange="renderForm()"></select></label>
+            <div id="calc-fields"></div>
+            <button class="close-btn" onclick="runForm()">Oblicz</button>
+        </div>
+        <div id="helper-output" class="output wide" aria-live="polite"></div>
+    </section>
     <canvas id="ai-canvas" width="320" height="320" style="display:none;"></canvas>
 
     <script>
@@ -538,18 +651,11 @@
         const aiCanvas = document.getElementById('ai-canvas');
         const aiCtx = aiCanvas.getContext('2d', { willReadFrequently: true });
 
-        function toggleModal() {
-            const modal = document.getElementById('info-modal');
-            modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
-        }
-
-        function setMode(mode) {
+        function setScanMode(mode) {
             currentMode = mode;
             frameBuffer = [];
-            document.getElementById('btn-auto').classList.toggle('active', mode === 'auto');
-            document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
-            
-            if (!session) return;
+            stableSince = 0;
+            if (activeTab === 'scan' && !session) return;
             if (!isScanning) {
                 resetScanner();
             } else {
@@ -566,9 +672,10 @@
                 ort.env.wasm.numThreads = 1;
                 
                 session = await ort.InferenceSession.create('./best.onnx');
-                document.getElementById('model-status').innerText = 'AI gotowe • rozdzielczość 320x320';
-                
-                resetScanner();
+                if (activeTab === 'scan') document.getElementById('model-status').innerText = 'AI gotowe • rozdzielczość 320x320';
+
+                // Użytkownik mógł już przełączyć zakładkę albo zrobić zdjęcie
+                if (activeTab === 'scan' && document.getElementById('info-card').style.display !== 'block') resetScanner();
             } catch (e) {
                 console.error("Błąd ładowania modelu:", e);
                 document.getElementById('model-status').innerText = 'Błąd wczytywania best.onnx (sprawdź plik)';
@@ -624,12 +731,7 @@
         }
 
         function updateFlashlightUI() {
-            const btn = document.getElementById('flashlight-btn');
-            if (torchOn) {
-                btn.classList.add('active');
-            } else {
-                btn.classList.remove('active');
-            }
+            document.querySelectorAll('#flashlight-btn, .torch').forEach(b => b.classList.toggle('active', torchOn));
         }
 
         // Uruchamia model na kwadratowym wycinku źródła (video lub zatrzymanej klatki)
@@ -818,6 +920,10 @@
 
         // Jedno kliknięcie = zawsze odpowiedź. Analizujemy zatrzymaną klatkę w 3 przybliżeniach.
         async function takeManualPhoto() {
+            if (activeTab !== 'scan') {   // C i L: jedno kliknięcie = zdjęcie i karta z edycją
+                if (isScanning && video.videoWidth) await handleComponentFound(grabFrame());
+                return;
+            }
             if (!isScanning || !session || !video.videoWidth) return;
             const frame = grabFrame();
             isScanning = false;     // zatrzymuje pętlę podglądu
@@ -887,7 +993,13 @@
                     document.getElementById('res-tol').innerText = r ? r.tolerance : '—';
                     document.getElementById('res-note').innerText = r ? 'Wartość z kolorów poprawionych ręcznie.' : 'Wybierz poprawne kolory.';
                 };
-                box.appendChild(select);
+                const slot = document.createElement('label');
+                slot.className = 'band-slot';
+                const number = document.createElement('span');
+                number.className = 'band-number';
+                number.textContent = i + 1;
+                slot.append(number, select);
+                box.appendChild(slot);
             });
         }
 
@@ -969,6 +1081,7 @@
                 tolerance: `±${best.tol}%`,
                 confidence: Math.round(best.confidence * 100),
                 labels: best.labels,
+                reversed: best === backward,
                 rescued: bands.some(b => b.rescued),
                 corrected: best.corrected,
                 ambiguous: !!other && Math.abs(other.score - best.score) < 0.2 && other.ohms !== best.ohms,
@@ -976,7 +1089,8 @@
             };
         }
 
-        async function handleResistorFound(result, frame) {
+        // Wspólne dla R, C i L: zatrzymuje obraz i pokazuje "szczęśliwego" kotka
+        async function freezeUI(frame, label) {
             isScanning = false;
             frameBuffer = [];
 
@@ -992,8 +1106,7 @@
             // Latarkę gasimy dopiero PO zapisaniu klatki
             await turnOffFlashlight();
 
-            const statusLabel = document.getElementById('status-label');
-            statusLabel.innerText = result.resistance ? 'MAM!!!' : 'POPRAW';
+            document.getElementById('status-label').innerText = label;
             document.getElementById('status-text').classList.add('found');
 
             document.getElementById('reset-btn').style.display = 'block';
@@ -1010,6 +1123,10 @@
             document.getElementById('eyes-found').style.display = 'block';
             document.getElementById('mouth-searching').style.display = 'none';
             document.getElementById('mouth-found').style.display = 'block';
+        }
+
+        async function handleResistorFound(result, frame) {
+            await freezeUI(frame, result.resistance ? 'MAM!!!' : 'POPRAW');
 
             const infoCard = document.getElementById('info-card');
             const infoContent = document.getElementById('info-content');
@@ -1025,6 +1142,8 @@
             html += `<div class="info-row">Tolerancja: <span id="res-tol">${result.tolerance || '—'}</span></div>`;
             if (result.resistance) html += `<div class="info-row">Pewność modelu: <span>${result.confidence}%</span></div>`;
             html += `<hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">`;
+            const side = result.reversed ? 'od PRAWEJ do lewej' : 'od LEWEJ do prawej';
+            html += `<div class="info-row" style="font-size: 12px;">Kolejność pasków 1 → ${result.labels.length}: na zdjęciu czytaj <span>${side}</span>.</div>`;
             html += `<div id="band-editor"></div>`;
             html += `<div id="res-note" class="info-row" style="font-size: 12px;">${note}</div>`;
             if (result.ambiguous) {
@@ -1037,13 +1156,21 @@
         }
 
         function resetScanner() {
+            if (!SCAN_TABS.includes(activeTab)) return;
             frozenCanvas.style.display = 'none';
             video.style.display = 'block';
             document.getElementById('info-card').style.display = 'none';
             document.getElementById('roi-guide').style.display = 'block';
             setSearchingUI();
             isScanning = true;
-            scanLoop(++loopId);
+            if (activeTab === 'scan') {
+                scanLoop(++loopId);
+            } else {
+                pvPrev = null;
+                stableSince = 0;
+                scanStart = Date.now();
+                previewLoop(++loopId);
+            }
         }
 
         function setSearchingUI() {
@@ -1074,6 +1201,864 @@
             document.getElementById('mouth-found').style.display = 'none';
         }
 
+        // =============== ASYSTENT UKŁADÓW ===============
+        const BAND_ORDER = ["Czarny","Brązowy","Czerwony","Pomarańczowy","Żółty","Zielony","Niebieski","Fioletowy","Szary","Biały"];
+        const BAND_CSS = { "Czarny":"#000", "Brązowy":"#8b4a1c", "Czerwony":"#d62828", "Pomarańczowy":"#ff8c00",
+            "Żółty":"#ffe100", "Zielony":"#1f9d45", "Niebieski":"#1d5fd1", "Fioletowy":"#8e44ad",
+            "Szary":"#8d8d8d", "Biały":"#fff", "Złoty":"#c9a227" };
+        // Typowe napięcia przewodzenia - dokładną wartość podaje karta katalogowa diody
+        const LEDS = [
+            { re: /czerwon/, name: "czerwona", vf: 2.0 },
+            { re: /żółt|zolt/, name: "żółta", vf: 2.1 },
+            { re: /pomara/, name: "pomarańczowa", vf: 2.1 },
+            { re: /zielon/, name: "zielona", vf: 2.1 },
+            { re: /niebiesk/, name: "niebieska", vf: 3.0 },
+            { re: /biał|bial/, name: "biała", vf: 3.0 }
+        ];
+
+        // Wartości E24 od 10 Ω do 910 kΩ
+        const RESISTORS = [1, 10, 100, 1000, 10000].flatMap(m => E24.map(v => v * m));
+
+        function bandsFor(ohms) {
+            const exp = Math.floor(Math.log10(ohms)) - 1;
+            const base = Math.round(ohms / Math.pow(10, exp));
+            return [BAND_ORDER[Math.floor(base / 10)], BAND_ORDER[base % 10], BAND_ORDER[exp], "Złoty"];
+        }
+
+        function bandsHtml(ohms) {
+            return '<div class="bands">' + bandsFor(ohms).map((c, i) =>
+                `<span class="chip"><b>${i + 1}</b><i style="background:${BAND_CSS[c]}"></i>${c}</span>`).join('') + '</div>';
+        }
+
+        // =============== ZAKŁADKI I TRYBY ===============
+        // R, C i L używają tego samego widoku z kamerą. Asystent ma własny widok.
+        let activeTab = 'scan';
+        const SCAN_TABS = ['scan', 'c', 'l'];
+        const tabModes = { scan: 'auto', c: 'auto', l: 'auto', helper: 'auto' };
+        let lastScanTab = 'scan';
+
+        function showTab(tab) {
+            activeTab = tab;
+            const isScan = SCAN_TABS.includes(tab);
+            document.getElementById('scanner-view').style.display = isScan ? 'flex' : 'none';
+            document.getElementById('helper-view').style.display = isScan ? 'none' : 'flex';
+            for (const name of ['scan', 'c', 'l', 'helper']) {
+                document.getElementById('tab-' + name).classList.toggle('active', name === tab);
+            }
+            turnOffFlashlight();
+            applyMode();
+
+            if (!isScan) {
+                isScanning = false;   // w asystencie nie męczymy telefonu kamerą ani modelem AI
+                loopId++;
+                return;
+            }
+            currentMode = tabModes[tab];
+            const hasResult = document.getElementById('info-card').style.display === 'block';
+            if (tab !== lastScanTab) {          // inny element = czysty start
+                lastScanTab = tab;
+                resetScanner();
+            } else if (!hasResult) {
+                resetScanner();                 // jeśli był wynik, zostaje na ekranie
+            }
+        }
+
+        function setMode(mode) {
+            // R, C i L dzielą ten sam tryb (kamera jest ta sama); asystent ma własny
+            (SCAN_TABS.includes(activeTab) ? SCAN_TABS : [activeTab]).forEach(t => { tabModes[t] = mode; });
+            applyMode();
+            if (SCAN_TABS.includes(activeTab)) setScanMode(mode);
+        }
+
+        // Każda zakładka pamięta własny tryb
+        function applyMode() {
+            const mode = tabModes[activeTab];
+            document.getElementById('btn-auto').classList.toggle('active', mode === 'auto');
+            document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
+            if (activeTab !== 'helper') return;
+            document.querySelectorAll('#helper-view [data-mode]').forEach(el => el.hidden = el.dataset.mode !== mode);
+            document.getElementById('helper-output').innerHTML = '';
+        }
+
+        function sendToHelper(text) {
+            tabModes.helper = 'auto';
+            showTab('helper');
+            const input = document.getElementById('helper-input');
+            input.value = text;
+            input.focus();
+        }
+
+        // =============== OPISY POD "i" (osobny dla każdej zakładki) ===============
+        const INFO = {
+            scan: `<h3>R - rezystory</h3>
+                <p>Rezystor (opornik) to mały walec z kolorowymi paskami. Kolory dają wartość w omach.</p>
+                <p><b>AUTO:</b> trzymaj rezystor w żółtej ramce. Aplikacja sama zrobi pomiar. Po kilku sekundach pokaże wynik, propozycję albo pola do uzupełnienia.</p>
+                <p><b>MANUAL:</b> ustaw rezystor i naciśnij zielony przycisk raz. Poczekaj na analizę.</p>
+                <h4>Jak uzyskać dokładny odczyt?</h4>
+                <ul><li>Rezystor poziomo, na jasnym matowym tle.</li><li>Jasne, rozproszone światło. Latarka może robić odblaski na lakierze.</li>
+                <li>Paski muszą być ostre. Nie przysuwaj telefonu tak blisko, że obraz się rozmywa. Poczekaj chwilę na ostrość.</li>
+                <li>Zawsze porównaj kolory z rezystorem. Numery pokazują kolejność; błędny kolor popraw dotknięciem.</li>
+                <li>Skaner nie rozpoznaje srebrnego paska ani rezystorów 3-paskowych. W razie wątpliwości zmierz miernikiem.</li></ul>`,
+            c: `<h3>C - kondensatory</h3>
+                <p><b>Ceramiczny</b> to mała żółta, brązowa lub niebieska kropla albo kostka z kodem, np. <b>104</b>. <b>Elektrolityczny</b> to walec z paskiem oraz napisem w µF i V.</p>
+                <p><b>AUTO:</b> ustaw element w żółtej ramce i trzymaj telefon nieruchomo. Aplikacja sama zrobi zdjęcie. <b>MANUAL:</b> naciśnij zielony przycisk.</p>
+                <p>⚠️ Aplikacja <b>nie czyta liter i cyfr</b> z obrazu. Po zdjęciu powiększ napis na karcie i <b>wpisz kod</b>. Wynik liczy się od razu, a poprawka to zmiana tekstu albo wybór z list.</p>
+                <h4>Jak ustawić element, żeby napis był czytelny?</h4>
+                <ul><li>Napis skieruj do kamery i wypełnij nim ramkę. Telefon trzymaj w takiej odległości, żeby obraz był ostry.</li>
+                <li>Światło rozproszone z boku. Błyszcząca obudowa potrafi dać odblask, który zakrywa cyfry: zmień kąt.</li>
+                <li>Jednolite, matowe tło. Telefon oprzyj o coś, bo drżenie rozmywa małe litery.</li></ul>
+                <h4>Przykłady zapisów</h4>
+                <ul><li><b>104K</b> = 100 nF, ±10%; <b>22</b> = 22 pF; <b>4n7</b> = 4,7 nF</li>
+                <li><b>2A104J</b> = 100 nF, 100 V, ±5%</li><li><b>100uF 25V</b> = elektrolit; pasek zwykle oznacza minus</li></ul>
+                <p>Przed dotknięciem elementów upewnij się, że układ jest odłączony, a kondensator rozładowany.</p>`,
+            l: `<h3>L - cewki (dławiki)</h3>
+                <p>Cewka to zwinięty drut, często w kolorowej lub czarnej obudowie z kodem, np. <b>101</b> albo <b>4R7</b>.</p>
+                <p><b>AUTO:</b> ustaw cewkę w żółtej ramce i trzymaj telefon nieruchomo. Aplikacja sama zrobi zdjęcie. <b>MANUAL:</b> naciśnij zielony przycisk.</p>
+                <p>⚠️ Aplikacja <b>nie czyta liter i cyfr</b> z obrazu. Po zdjęciu powiększ napis na karcie i <b>wpisz kod</b>. Wynik liczy się od razu.</p>
+                <h4>Jak ustawić element, żeby napis był czytelny?</h4>
+                <ul><li>Napis skieruj do kamery i wypełnij nim ramkę. Poczekaj chwilę na ostrość.</li>
+                <li>Światło rozproszone z boku, bez odblasku na obudowie. Ciemne obudowy wymagają więcej światła.</li>
+                <li>Jednolite, matowe tło. Telefon oprzyj o coś, żeby nie drżał.</li></ul>
+                <h4>Przykłady zapisów</h4>
+                <ul><li><b>101</b> = 100 µH (10 · 10<sup>1</sup>); <b>221</b> = 220 µH; <b>100</b> = 10 µH</li>
+                <li><b>4R7</b> = 4,7 µH; <b>R47</b> = 0,47 µH; <b>10uH</b></li></ul>
+                <p>Kod trzycyfrowy to zwykle µH, ale potwierdź w karcie katalogowej. Cewek z kolorowymi paskami ta zakładka nie obsługuje. Kod <b>nie mówi, jaki prąd</b> wytrzyma cewka. Po odczytaniu możesz to oszacować w Asystencie.</p>`,
+            helper: `<h3>Asystent - jak używać?</h3>
+                <p><b>AUTO:</b> napisz prośbę zwykłym zdaniem. <b>MANUAL:</b> wybierz kalkulator i wypełnij pola.</p>
+                <p>To nie jest czat AI: asystent rozpoznaje słowa kluczowe i liczby z jednostkami, więc liczy jedną rzecz naraz. Pisz np. 10k, 100nF, 4.7uH, 1 kHz, 5V, 200mA. Przecinek dziesiętny też działa.</p>
+                <h4>Co potrafi i jak o to zapytać</h4>
+                <ul><li><b>Zmiana napięcia (dzielnik z szeregu E24):</b> „chcę zmienić napięcie z 5V na 3,3V jakiego rezystora użyć”. Wzór: Uwy = Uwe * R2 / (R1 + R2).</li>
+                <li><b>Dioda LED:</b> „dioda LED na 5V” albo „niebieska LED do 9V, 5mA”. Wzór: R = (Uzas - Uled) / I.</li>
+                <li><b>Filtr RC:</b> „filtr dolnoprzepustowy 1 kHz” (możesz dodać R, np. 10k, albo C, np. 100nF). Wzór: fc = 1 / (2 * pi * R * C).</li>
+                <li><b>Filtr LC:</b> „filtr LC 10 kHz obciążenie 50 om”. Wzór: fc = 1 / (2 * pi * pierwiastek(L * C)).</li>
+                <li><b>Stała czasowa i ładowanie:</b> „stała czasowa 10k i 100uF”. Wzór: t = R * C.</li>
+                <li><b>Odsprzęganie zasilania:</b> „kondensatory dla ESP32” (też STM32, Arduino), np. 100 nF ceramiczny + elektrolit.</li>
+                <li><b>Rezonans LC:</b> „rezonans 7 MHz” albo „rezonans cewka 10uH i 100nF”. Wzór: f = 1 / (2 * pi * pierwiastek(L * C)).</li>
+                <li><b>Prąd cewki (nasycenie):</b> „cewka 10uH mała SMD, układ pobiera 1A” (szacunek z rozmiaru) albo „cewka wytrzymuje 200mA, układ pobiera 1A” (gdy znasz limit z karty).</li></ul>
+                <h4>Wyjaśnienia</h4>
+                <ul><li><b>fc</b> to częstotliwość graniczna filtru. Sygnał nie znika tam nagle, tylko jest osłabiony o ok. 3 dB.</li>
+                <li><b>t = R * C</b> to stała czasowa: po czasie t kondensator ma ok. 63% napięcia, po 5 * t ponad 99%.</li>
+                <li><b>Odsprzęganie:</b> mały kondensator przy pinie dostarcza energię przy nagłych skokach poboru prądu.</li>
+                <li><b>Nasycenie:</b> przy zbyt dużym prądzie cewka traci indukcyjność. Szacunek z rozmiaru jest tylko orientacyjny (może się mylić o połowę), a ostateczny wybór zrób według karty katalogowej.</li>
+                <li>Wyniki są teoretyczne. Zmierz układ. Tylko niskie napięcia stałe, nigdy 230 V.</li></ul>`
+        };
+
+        function toggleModal() {
+            const modal = document.getElementById('info-modal');
+            document.getElementById('info-body').innerHTML = INFO[activeTab];
+            modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        // =============== DEKODERY C i L ===============
+        const E6 = [1, 1.5, 2.2, 3.3, 4.7, 6.8];
+        const E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+        const CAP_TOL = { B: '±0,1 pF', C: '±0,25 pF', D: '±0,5 pF', F: '±1%', G: '±2%', J: '±5%', K: '±10%', M: '±20%', Z: '+80% / −20%' };
+        const IND_TOL = { F: '±1%', G: '±2%', J: '±5%', K: '±10%', M: '±20%' };
+        const VOLT_CODES = { '0J': 6.3, '1A': 10, '1C': 16, '1E': 25, '1V': 35, '1H': 50, '1J': 63, '2A': 100, '2E': 250, '2J': 630 };
+        const PREFIXES = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']];
+
+        function si(value, unit) {
+            const v = Number(value.toPrecision(3));
+            const [factor, prefix] = PREFIXES.find(([f]) => v >= f * 0.9999) || PREFIXES[PREFIXES.length - 1];
+            return `${Number((v / factor).toPrecision(3))} ${prefix}${unit}`;
+        }
+
+        const cleanCode = raw => raw.trim().replace(/[µμ]/g, 'u').replace(/,/g, '.').replace(/\s+/g, ' ');
+        const UNIT = { p: 1e-12, n: 1e-9, u: 1e-6, m: 1e-3 };
+
+        // Zwraca { value (F), tol, volt } albo null
+        function decodeCeramic(raw) {
+            let code = cleanCode(raw).toUpperCase(), volt = null, tol = null, m;
+            if ((m = code.match(/^([0-2][ACEHJV]) ?(.+)$/)) && VOLT_CODES[m[1]]) { volt = VOLT_CODES[m[1]]; code = m[2]; }
+            if ((m = code.match(/^(.+?) ?(\d+(?:\.\d+)?) ?V$/))) { code = m[1]; volt = Number(m[2]); }
+            if ((m = code.match(/^(.*\d(?:PF|NF|UF)?) ?([BCDFGJKMZ])$/))) { code = m[1]; tol = m[2]; }
+            let value = null;
+            if ((m = code.match(/^(\d\d)([0-689])$/))) {
+                const exp = Number(m[2]);
+                value = Number(m[1]) * (exp === 8 ? 0.01 : exp === 9 ? 0.1 : 10 ** exp) * 1e-12;
+            } else if (/^\d{1,2}$/.test(code)) value = Number(code) * 1e-12;
+            else if ((m = code.match(/^(\d*)R(\d+)$/))) value = Number(`${m[1] || 0}.${m[2]}`) * 1e-12;
+            else if ((m = code.match(/^(\d+(?:\.\d+)?) ?([PNU])F?$/))) value = Number(m[1]) * UNIT[m[2].toLowerCase()];
+            else if ((m = code.match(/^(\d+)([PNU])(\d+)F?$/))) value = Number(`${m[1]}.${m[3]}`) * UNIT[m[2].toLowerCase()];
+            return value > 0 ? { value, tol: tol && CAP_TOL[tol], volt } : null;
+        }
+
+        function decodeElectrolytic(raw) {
+            const code = cleanCode(raw).toLowerCase();
+            const cap = code.match(/(\d+(?:\.\d+)?) ?(uf|mf)/);
+            const volt = code.match(/(\d+(?:\.\d+)?) ?v/);
+            if (!cap || !(Number(cap[1]) > 0)) return null;
+            return { value: Number(cap[1]) * UNIT[cap[2][0]], volt: volt ? Number(volt[1]) : null, tol: null };
+        }
+
+        function decodeInductor(raw) {
+            let code = cleanCode(raw).toUpperCase().replace(/ /g, ''), tol = null, m;
+            if ((m = code.match(/^(.*(?:\d|H))([FGJKM])$/))) { code = m[1]; tol = IND_TOL[m[2]]; }
+            let value = null;
+            if ((m = code.match(/^(\d\d)([0-6])$/))) value = Number(m[1]) * 10 ** Number(m[2]) * 1e-6;
+            else if ((m = code.match(/^(\d*)R(\d*)$/)) && (m[1] || m[2])) value = Number(`${m[1] || 0}.${m[2] || 0}`) * 1e-6;
+            else if ((m = code.match(/^(\d*)N(\d*)$/)) && (m[1] || m[2])) value = Number(`${m[1] || 0}.${m[2] || 0}`) * 1e-9;
+            else if ((m = code.match(/^(\d+(?:\.\d+)?)([NUM])H$/))) value = Number(m[1]) * UNIT[m[2].toLowerCase()];
+            return value > 0 ? { value, tol } : null;
+        }
+
+        // =============== C i L: WYKRYCIE KADRU, ZDJĘCIE I KARTA Z EDYCJĄ ===============
+        const PV_W = 128, PV_H = 96;
+        const STABLE_DIFF = 5;       // średnia zmiana jasności między klatkami (0-255) uznawana za bezruch
+        const PRESENT_MS = 700;      // tyle bezruchu przy wykrytym elemencie wystarcza do zdjęcia
+        const FALLBACK_MS = 2500;    // tyle bezruchu bez wykrytego elementu też robi zdjęcie (potem edytujesz)
+        const MIN_BRIGHTNESS = 25;   // ciemniej niż to: nie robimy zdjęcia
+        const pvCanvas = document.createElement('canvas');
+        pvCanvas.width = PV_W;
+        pvCanvas.height = PV_H;
+        const pvCtx = pvCanvas.getContext('2d', { willReadFrequently: true });
+        let pvPrev = null;
+        let stableSince = 0;
+        let scanStart = 0;           // kiedy zaczęło się szukanie (do podpowiedzi)
+
+        // Średnia "ostrość krawędzi" w prostokącie (ułamki obrazu)
+        function edgeEnergy(g, x0, x1, y0, y1, skip) {
+            let sum = 0, count = 0;
+            for (let y = Math.floor(y0 * PV_H); y < Math.floor(y1 * PV_H) - 1; y++) {
+                for (let x = Math.floor(x0 * PV_W); x < Math.floor(x1 * PV_W) - 1; x++) {
+                    if (skip && skip(x / PV_W, y / PV_H)) continue;
+                    const i = y * PV_W + x;
+                    sum += Math.abs(g[i + 1] - g[i]) + Math.abs(g[i + PV_W] - g[i]);
+                    count++;
+                }
+            }
+            return count ? sum / count : 0;
+        }
+
+        // Lekka analiza podglądu: bezruch, jasność i czy w środku jest coś innego niż na brzegach
+        function analyzePreview() {
+            const vw = video.videoWidth, vh = video.videoHeight;
+            const sw = Math.min(vw, vh * 4 / 3), sh = Math.min(vh, vw * 3 / 4);   // tak jak object-fit: cover
+            pvCtx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, PV_W, PV_H);
+            const d = pvCtx.getImageData(0, 0, PV_W, PV_H).data;
+            const g = new Float32Array(PV_W * PV_H);
+            let sum = 0;
+            for (let i = 0; i < g.length; i++) {
+                g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+                sum += g[i];
+            }
+            let diff = Infinity;
+            if (pvPrev) {
+                diff = 0;
+                for (let i = 0; i < g.length; i++) diff += Math.abs(g[i] - pvPrev[i]);
+                diff /= g.length;
+            }
+            pvPrev = g;
+            const inner = edgeEnergy(g, 0.3, 0.7, 0.3, 0.7);
+            const outer = edgeEnergy(g, 0, 1, 0, 1, (x, y) => x > 0.2 && x < 0.8 && y > 0.1 && y < 0.9);
+            return { diff, brightness: sum / g.length, present: inner > 4 && inner > 1.8 * outer };
+        }
+
+        async function previewLoop(myId) {
+            if (!isScanning || myId !== loopId) return;
+
+            if (video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth) {
+                const a = analyzePreview();
+                const hint = document.getElementById('model-status');
+                const dark = a.brightness < MIN_BRIGHTNESS;
+                const stable = a.diff < STABLE_DIFF;
+                if (stable && !stableSince) stableSince = Date.now();
+                if (!stable) stableSince = 0;
+                const held = stableSince ? Date.now() - stableSince : 0;
+
+                if (currentMode === 'auto') {
+                    hint.innerText = dark ? 'Za ciemno - dodaj światło'
+                        : !stable ? (Date.now() - scanStart > 8000 ? 'Nie mogę złapać kadru: oprzyj telefon albo użyj MANUAL' : 'Trzymaj telefon nieruchomo...')
+                        : a.present ? 'Element w ramce - trzymam kadr' : 'Ustaw element w żółtej ramce';
+                    document.getElementById('status-label').innerText = held ? 'ŁAPIĘ...' : 'SZUKAM...';
+                    if (!dark && ((a.present && held >= PRESENT_MS) || held >= FALLBACK_MS)) {
+                        await handleComponentFound(grabFrame());
+                        return;
+                    }
+                } else {
+                    hint.innerText = dark ? 'Za ciemno - dodaj światło' : 'Ustaw element w ramce i naciśnij zielony przycisk';
+                }
+            }
+            setTimeout(() => requestAnimationFrame(() => previewLoop(myId)), 100);
+        }
+
+        let compType = 'ceramic';     // tylko dla zakładki C: ceramic | electrolytic
+        let capFrame = null;
+        let capView = { cx: 0.5, cy: 0.5, zoom: 2.5 };
+
+        async function handleComponentFound(frame) {
+            isScanning = false;
+            loopId++;
+            stableSince = 0;
+            pvPrev = null;
+            await freezeUI(frame, 'MAM!!!');
+            document.getElementById('model-status').innerText = 'Zdjęcie zrobione - przepisz kod z powiększenia';
+            capFrame = frame;
+            capView = { cx: 0.5, cy: 0.5, zoom: 2.5 };
+            renderComponentCard();
+        }
+
+        const compKindType = () => activeTab === 'l' ? 'inductor' : compType;
+        const COMP_EXAMPLES = {
+            ceramic: ['104', '103', '102', '105', '22', '4n7'],
+            electrolytic: ['100uF 25V', '470uF 16V', '10uF 50V', '1000uF 10V'],
+            inductor: ['101', '4R7', '221', '102', 'R47']
+        };
+        const COMP_HINT = { ceramic: '104K, 2A104J, 4n7, 22', electrolytic: '100uF 25V', inductor: '101K, 4R7, R47, 10uH' };
+
+        function compFieldsHtml(type) {
+            if (type === 'electrolytic') {
+                return `<label>1 · Pojemność [µF]<input id="cf-cap" inputmode="decimal" oninput="syncFromFields()"></label>
+                        <label>2 · Napięcie [V]<input id="cf-volt" inputmode="decimal" oninput="syncFromFields()"></label>`;
+            }
+            const opts = items => '<option value="">–</option>' + items.map(i => `<option value="${i}">${i}</option>`).join('');
+            const digits = [...Array(10).keys()];
+            const mults = type === 'inductor' ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6, 8, 9];
+            const tols = type === 'inductor' ? IND_TOL : CAP_TOL;
+            const tolOpts = '<option value="">brak</option>' + Object.entries(tols).map(([k, v]) => `<option value="${k}">${k} (${v})</option>`).join('');
+            return `<label>1 · Cyfra<select id="cf-d1" oninput="syncFromFields()">${opts(digits)}</select></label>
+                    <label>2 · Cyfra<select id="cf-d2" oninput="syncFromFields()">${opts(digits)}</select></label>
+                    <label>3 · Mnożnik<select id="cf-mult" oninput="syncFromFields()">${opts(mults)}</select></label>
+                    <label>4 · Tolerancja<select id="cf-tol" oninput="syncFromFields()">${tolOpts}</select></label>`;
+        }
+
+        function renderComponentCard() {
+            const type = compKindType();
+            const chips = COMP_EXAMPLES[type].map(c => `<button onclick="setCompCode('${c}')">${c}</button>`).join('');
+            const typeSelect = activeTab === 'c' ? `<label class="cap-label">Typ kondensatora
+                    <select id="comp-type" onchange="setCompType(this.value)">
+                        <option value="ceramic"${type === 'ceramic' ? ' selected' : ''}>Ceramiczny / foliowy (kod)</option>
+                        <option value="electrolytic"${type === 'electrolytic' ? ' selected' : ''}>Elektrolityczny (napis µF i V)</option>
+                    </select></label>` : '';
+            document.getElementById('info-content').innerHTML = `
+                <canvas id="cap-preview" width="640" height="320" aria-label="Powiększony fragment zdjęcia"></canvas>
+                <label class="cap-label">Powiększenie <input type="range" id="cap-zoom" min="1" max="6" step="0.1" value="${capView.zoom}"></label>
+                <div class="info-row" style="font-size: 12px; color: var(--text-muted);">Przeciągnij palcem po obrazie, by go przesunąć. Aplikacja <b>nie czyta napisów</b> z obrazu: przepisz kod poniżej.</div>
+                <hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">
+                ${typeSelect}
+                <label class="cap-label">Kod z elementu
+                    <input type="text" id="comp-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"
+                           placeholder="np. ${COMP_EXAMPLES[type][0]}" oninput="updateCompResult()"></label>
+                <div class="examples">${chips}</div>
+                <details><summary>Wybierz z list zamiast pisać</summary><div class="fields">${compFieldsHtml(type)}</div></details>
+                <div id="comp-result" aria-live="polite"></div>`;
+            document.getElementById('info-card').style.display = 'block';
+            bindPreview();
+            updateCompResult();
+        }
+
+        function setCompType(type) { compType = type; renderComponentCard(); }
+
+        function setCompCode(code) {
+            document.getElementById('comp-code').value = code;
+            updateCompResult();
+        }
+
+        // Pola z list składają kod i wpisują go do pola tekstowego
+        function syncFromFields() {
+            const get = id => document.getElementById(id).value.trim().replace(',', '.');
+            let text;
+            if (compKindType() === 'electrolytic') {
+                if (!(Number(get('cf-cap')) > 0)) return;
+                text = `${get('cf-cap')}uF` + (get('cf-volt') ? ` ${get('cf-volt')}V` : '');
+            } else {
+                if (get('cf-d1') === '' || get('cf-d2') === '' || get('cf-mult') === '') return;
+                text = get('cf-d1') + get('cf-d2') + get('cf-mult') + get('cf-tol');
+            }
+            setCompCode(text);
+        }
+
+        // Kod trzycyfrowy dla wartości w pF, np. 100 nF -> 104
+        function capCode(farads) {
+            let p = Math.round(farads * 1e12 * 1000) / 1000, e = 0;
+            if (p < 100) return null;
+            while (p >= 100) { p /= 10; e++; }
+            return Number.isInteger(Math.round(p * 1e6) / 1e6) && p >= 10 ? `${Math.round(p)}${e}` : null;
+        }
+
+        function compResultHtml(type, r) {
+            const row = (k, v) => `<div class="info-row">${k}: <span>${v}</span></div>`;
+            const note = t => `<div class="info-row" style="font-size: 12px;">${t}</div>`;
+            const compact = si(r.value, type === 'inductor' ? 'H' : 'F').replace(' ', '');
+            const helperBtn = q => `<button class="mini-btn" data-q="${q}" onclick="sendToHelper(this.dataset.q)">Policz w Asystencie →</button>`;
+            if (type === 'inductor') {
+                return row('Wartość', si(r.value, 'H')) + row('Tolerancja', r.tol || 'brak w kodzie') +
+                    note('Kod trzycyfrowy to zwykle µH, ale producenci bywają różni: potwierdź w karcie katalogowej. Kod nie podaje prądu cewki.') +
+                    helperBtn(`cewka ${compact} mała SMD, układ pobiera 500mA`);
+            }
+            const main = si(r.value, 'F');
+            const alts = [];
+            if (r.value >= 1e-8 && r.value < 1e-3) alts.push(`${Number((r.value * 1e6).toPrecision(3))} µF`);
+            if (r.value >= 1e-9 && r.value < 1e-6) alts.push(`${Number((r.value * 1e9).toPrecision(3))} nF`, `${Number((r.value * 1e12).toPrecision(3))} pF`);
+            const others = alts.filter(a => a !== main);
+            let html = row('Wartość', main) + (others.length ? note('= ' + others.join(' = ')) : '');
+            if (type === 'ceramic' && capCode(r.value)) html += row('Kod 3-cyfrowy', capCode(r.value));
+            html += row('Tolerancja', r.tol || (type === 'electrolytic' ? 'zwykle ±20% (nie podana)' : 'brak w kodzie'));
+            html += row('Napięcie maks.', r.volt ? `${r.volt} V` : 'nie podano - sprawdź kartę katalogową');
+            if (type === 'electrolytic') html += note('⚠️ Biegunowość! Pasek na obudowie oznacza zwykle <b>minus</b>, dłuższa nóżka to <b>plus</b>. Odwrotne włączenie może go uszkodzić.');
+            return html + helperBtn(`stała czasowa 10k i ${compact}`);
+        }
+
+        function updateCompResult() {
+            const type = compKindType();
+            const text = document.getElementById('comp-code').value;
+            const out = document.getElementById('comp-result');
+            if (!text.trim()) {
+                out.innerHTML = '<div class="info-row" style="font-size: 12px; color: var(--text-muted);">Wpisz kod z elementu, a wynik pojawi się tutaj.</div>';
+                return;
+            }
+            const r = type === 'ceramic' ? decodeCeramic(text) : type === 'electrolytic' ? decodeElectrolytic(text) : decodeInductor(text);
+            out.innerHTML = r ? compResultHtml(type, r)
+                : `<div class="info-row">⚠️ Nie rozpoznaję tego kodu. Przykłady: ${COMP_HINT[type]}. Sprawdź też wybrany typ.</div>`;
+        }
+
+        // Powiększony fragment zdjęcia (zoom + przesuwanie palcem)
+        function drawPreview() {
+            const c = document.getElementById('cap-preview');
+            if (!c || !capFrame) return;
+            const w = capFrame.width, h = capFrame.height;
+            const sw = Math.min(w, h) * ROI_FRACTION / capView.zoom, sh = sw * c.height / c.width;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0d0d14';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(capFrame, w * capView.cx - sw / 2, h * capView.cy - sh / 2, sw, sh, 0, 0, c.width, c.height);
+        }
+
+        function bindPreview() {
+            const c = document.getElementById('cap-preview');
+            drawPreview();
+            document.getElementById('cap-zoom').oninput = e => { capView.zoom = Number(e.target.value); drawPreview(); };
+            let drag = null;
+            c.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); };
+            c.onpointermove = e => {
+                if (!drag) return;
+                const rect = c.getBoundingClientRect();
+                const k = Math.min(capFrame.width, capFrame.height) * ROI_FRACTION / capView.zoom / rect.width;   // piksele źródła na piksel ekranu
+                capView.cx = Math.min(1, Math.max(0, capView.cx - (e.clientX - drag.x) * k / capFrame.width));
+                capView.cy = Math.min(1, Math.max(0, capView.cy - (e.clientY - drag.y) * k / capFrame.height));
+                drag = { x: e.clientX, y: e.clientY };
+                drawPreview();
+            };
+            c.onpointerup = c.onpointercancel = () => { drag = null; };
+        }
+
+        // =============== ASYSTENT: ROZPOZNAWANIE PROŚBY ===============
+        const NUM = '(\\d+(?:\\.\\d+)?)';
+        const SCALE = { p: 1e-12, n: 1e-9, u: 1e-6, m: 1e-3, k: 1e3, M: 1e6, G: 1e9, '': 1 };
+
+        function normalize(text) {
+            let t = text.toLowerCase().replace(/[µμ]/g, 'u').replace(/(\d),(\d)/g, '$1.$2');
+            t = t.replace(/(\d+)v(\d+)/g, '$1.$2v');   // zapis 3V3
+            // "z 5v na 3.3" -> dopisujemy brakującą jednostkę V
+            return t.replace(/(^|\s)(ze?)\s+(\d+(?:\.\d+)?)\s*(v?)\s+(na|do)\s+(\d+(?:\.\d+)?)(?!\s*(?:ma\b|k|hz|om|ω|[\d.]))\s*(v?)(?![a-z])/,
+                (all, start, z, a, v1, na, b, v2) => (v1 || v2 || /napi/.test(t)) ? `${start}${z} ${a}v ${na} ${b}v ` : all);
+        }
+
+        function findValue(t, regex, scale) {
+            const m = t.match(regex);
+            return m ? Number(m[1]) * scale(m[2] || '') : null;
+        }
+
+        const findFreq = t => findValue(t, new RegExp(NUM + '\\s*([gmk]?)hz'), p => SCALE[p === 'm' ? 'M' : p === 'g' ? 'G' : p]);
+        const findCap = t => findValue(t, new RegExp(NUM + '\\s*([pnum])f(?![a-z])'), p => SCALE[p]);
+        const findInd = t => findValue(t, new RegExp(NUM + '\\s*([num])h(?![a-z])'), p => SCALE[p]);
+        const findRes = t => findValue(t, new RegExp(NUM + '\\s*(?:([km])\\s*(?:ω|ohm[a-zóy]*|om[a-zóy]*)?|(?:ω|ohm[a-zóy]*|om(?:ów|y|a)?))(?![a-ząćęłńóśźż])'),
+            p => p === 'm' ? 1e6 : SCALE[p]);
+
+        function findCurrent(t, words) {
+            const m = t.match(new RegExp(`(?:${words})[^\\d]{0,25}?${NUM}\\s*(ma|a)(?![a-ząćęłńóśźż])`));
+            return m ? Number(m[1]) * (m[2] === 'ma' ? 1e-3 : 1) : null;
+        }
+
+        // Orientacyjna energia E [µJ] (dolna - górna), jaką mieści korpus cewki. Do szacunku Isat = pierwiastek(2 * E / L)
+        const SIZES = [
+            { key: 'chip', name: 'bardzo mała SMD (chip 0603-1210)', re: /chip|0402|0603|0805|1008|1206|1210|bardzo mał/, E: [0.15, 0.5] },
+            { key: 'small', name: 'mała SMD (ok. 3×3 - 4×4 mm)', re: /mał|small|3x3|4x4|3 ?mm|4 ?mm/, E: [2, 8] },
+            { key: 'mid', name: 'średnia SMD (ok. 5×5 - 7×7 mm)', re: /średni|5x5|6x6|7x7/, E: [15, 40] },
+            { key: 'large', name: 'duża SMD ekranowana (8×8 - 12×12 mm)', re: /duż|8x8|10x10|12x12/, E: [50, 150] },
+            { key: 'axial', name: 'przewlekana osiowa (jak rezystor)', re: /osiow|axial|przewlek|jak rezystor/, E: [1.5, 5] },
+            { key: 'toroid', name: 'toroid / duży dławik przewlekany', re: /toroid|rdze[ńn]|ferryt|promieniow/, E: [100, 400] }
+        ];
+
+        function parseRequest(text) {
+            const t = normalize(text);
+            if (/230\s*v|gniazdk|z sieci|napięci\w* sieciow/.test(t)) return { error: '⛔ Obsługuję tylko bezpieczne niskie napięcia stałe. Nie pracuj z napięciem sieciowym.' };
+            const R = findRes(t), C = findCap(t), L = findInd(t), f = findFreq(t);
+
+            if (!/rezonans|filtr/.test(t) && /nasyc|(cewk|dławik).*(wytrzym|pobier|prąd|spali|smd|osiow|toroid|przewlek)|prąd\w* cewki/.test(t)) {
+                const rating = findCurrent(t, 'wytrzym|isat|nasyceni|znamionow|katalog');
+                let load = findCurrent(t, 'pobier|układ|płynie|obciąż|szczyt|pobór');
+                if (!load && !rating) {   // np. "cewka 10uH SMD, prąd 1A"
+                    const m = t.match(/(\d+(?:\.\d+)?)\s*(ma|a)(?![a-ząćęłńóśźż])/);
+                    if (m) load = Number(m[1]) * (m[2] === 'ma' ? 1e-3 : 1);
+                }
+                const size = SIZES.find(z => z.re.test(t));
+                return { type: 'saturation', rating, load, L, size: size && size.key };
+            }
+            if (/odsprz|decoupl|blokując|esp ?32|stm ?32|arduino|atmega|\bavr\b/.test(t)) {
+                const chip = /esp ?32[- ]?[a-z]\d/.test(t) ? 'espOther' : /esp ?32/.test(t) ? 'esp32' : /stm ?32/.test(t) ? 'stm32' : /arduino|atmega|\bavr\b/.test(t) ? 'avr' : 'generic';
+                return { type: 'decoupling', chip };
+            }
+            if (/rezonans|anten|obwód lc|radi|nadajnik/.test(t)) {
+                if (!f && !(L && C)) return { error: 'Podaj częstotliwość, np. „rezonans 7 MHz”, albo L i C, np. „rezonans cewka 10uH i 100nF”.' };
+                if (f && (f < 1 || f > 200e6)) return { error: 'Obsługuję częstotliwości od 1 Hz do 200 MHz.' };
+                return { type: 'resonance', f, L, C };
+            }
+            if (/filtr|odfiltr|odci[ąę]|szum/.test(t)) {
+                if (!f) return { error: 'Podaj częstotliwość z jednostką, np. „filtr 1 kHz”.' };
+                if (f < 0.1 || f > 1e6) return { error: 'Filtry liczę od 0,1 Hz do 1 MHz.' };
+                const high = /górnoprzepust|poniżej/.test(t);
+                if (/\blc\b/.test(t)) return { type: 'lcfilter', f, high, R: R || 50, assumed: !R };
+                if (R && C) return { type: 'rcfilter', f: 1 / (2 * Math.PI * R * C), high, R, C, given: true };
+                return { type: 'rcfilter', f, high, R, C };
+            }
+            if (/ładow|ładuje|stał\w* czasow|czas\w* rc/.test(t)) {
+                if (!R || !C) return { error: 'Podaj rezystancję i pojemność, np. „czas ładowania 10k i 100uF”.' };
+                return { type: 'time', R, C };
+            }
+            return parseBasic(t);
+        }
+
+        function parseBasic(t) {
+            const voltages = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:v(?![a-z])|wolt)/g)].map(m => Number(m[1]));
+            const current = t.match(/(\d+(?:\.\d+)?)\s*ma(?![a-ząćęłńóśźż])/);
+            const isLed = /\bled|diod/.test(t);
+            const isDivider = !isLed && /dzielnik|zmieni|obniż|zbi[ćj]|zmniejsz|przerob|(?:^|\s)ze? \d+(\.\d+)?v (na|do) \d/.test(t) || /dzielnik/.test(t);
+
+            if (isDivider === isLed) return { error: 'Nie rozumiem tej prośby. Naciśnij <b>„i”</b>, żeby zobaczyć przykłady, albo przełącz na tryb <b>Manual</b>.' };
+            if (!voltages.length) return { error: 'Podaj napięcie z literą V, np. „3.3V” albo „5V”.' };
+            if (/230|sieci|gniazdk/.test(t) || voltages.some(v => v > 24)) return { error: '⛔ Obsługuję tylko bezpieczne niskie napięcia stałe do 24 V. Nie podłączaj płytki stykowej do sieci.' };
+            if (/\bac\b|przemienn/.test(t)) return { error: 'Obsługuję tylko napięcie stałe (DC).' };
+
+            if (isDivider) {
+                const rising = t.match(/(?:^|\s)ze?\s+(\d+(?:\.\d+)?)\s*v\w*\s+(?:na|do)\s+(\d+(?:\.\d+)?)\s*v/);
+                if (rising && Number(rising[2]) >= Number(rising[1])) return { error: 'Dzielnik <b>nie podnosi napięcia</b>. Napięcie wyjściowe musi być mniejsze od wejściowego.' };
+                if (voltages.length > 2) return { error: 'Podaj tylko napięcie wejściowe i wyjściowe, np. „z 9V na 3.3V”.' };
+                const assumed = voltages.length === 1;
+                const vin = assumed ? 5 : Math.max(...voltages);
+                const vout = assumed ? voltages[0] : Math.min(...voltages);
+                if (vout <= 0 || vout >= vin) return { error: 'Napięcie wyjściowe musi być większe od 0 i mniejsze od wejściowego. Napisz np. „z 9V na 5V”. Dzielnik nie podnosi napięcia.' };
+                return { type: 'divider', vin, vout, assumed, mA: current ? Number(current[1]) : null };
+            }
+
+            if (voltages.length > 1) return { error: 'Dla diody podaj tylko napięcie zasilania, np. „czerwona LED do 5V”.' };
+            if (/diody|diód|ledy|ledów|rgb|taśm|[2-9]\s*(x\s*)?(led|diod)|dwie|trzy|cztery/.test(t)) return { error: 'Na razie liczę układ tylko dla <b>jednej</b> zwykłej diody LED (nie RGB i nie taśmy).' };
+            const led = LEDS.find(l => l.re.test(t));
+            const mA = current ? Number(current[1]) : 10;
+            if (mA < 1 || mA > 20) return { error: 'Dla zwykłej diody LED podaj prąd od 1 do 20 mA.' };
+            return { type: 'led', vs: voltages[0], mA, led: led || LEDS[0], assumedColor: !led };
+        }
+
+        function findDivider(vin, vout) {
+            let best = null;
+            for (const r1 of RESISTORS) {
+                for (const r2 of RESISTORS) {
+                    if (r1 < 1000 || r2 < 1000 || r1 + r2 > 100000) continue;
+                    const out = vin * r2 / (r1 + r2);
+                    const error = Math.abs(out - vout);
+                    // przy równym błędzie wolimy sumę bliską 15 kΩ
+                    const score = error / vout + Math.abs(Math.log10((r1 + r2) / 15000)) * 0.0005;
+                    if (!best || score < best.score) best = { r1, r2, out, score };
+                }
+            }
+            if (!best || Math.abs(best.out - vout) / vout > 0.05) return null;
+            // najgorszy przypadek dla rezystorów 5%
+            best.min = vin * best.r2 * 0.95 / (best.r1 * 1.05 + best.r2 * 0.95);
+            best.max = vin * best.r2 * 1.05 / (best.r1 * 0.95 + best.r2 * 1.05);
+            return best;
+        }
+
+        function resistorSvg(x, y, label) {   // rezystor pionowy
+            return `<rect x="${x - 11}" y="${y}" width="22" height="50" fill="none" stroke="#40c4ff" stroke-width="3"/>
+                    <text x="${x + 20}" y="${y + 30}" fill="#fff" font-size="14">${label}</text>`;
+        }
+
+        function svgWrap(height, body) {
+            return `<svg viewBox="0 0 300 ${height}" role="img" aria-label="Schemat układu">${body}</svg>`;
+        }
+
+        const wire = d => `<path d="${d}" fill="none" stroke="#40c4ff" stroke-width="3"/>`;
+        const label = (x, y, text, color = '#ffd369') => `<text x="${x}" y="${y}" fill="${color}" font-size="14" font-weight="bold">${text}</text>`;
+
+        function dividerSchema(vin, r1, r2, out) {
+            return svgWrap(240,
+                label(60, 18, `+${vin} V`) + wire('M80 25 V45') + resistorSvg(80, 45, `R1 ${formatOhms(r1)}`) +
+                wire('M80 95 V135') + wire('M80 115 H190') + '<circle cx="80" cy="115" r="5" fill="#ffd369"/>' +
+                label(196, 120, `WY ≈ ${out.toFixed(2)} V`) + resistorSvg(80, 135, `R2 ${formatOhms(r2)}`) +
+                wire('M80 185 V210 M62 210 H98 M69 217 H91 M76 224 H84') + label(105, 222, 'GND (−)'));
+        }
+
+        function ledSchema(vs, r) {
+            return svgWrap(240,
+                label(60, 18, `+${vs} V`) + wire('M80 25 V45') + resistorSvg(80, 45, `R ${formatOhms(r)}`) +
+                wire('M80 95 V125') +
+                '<path d="M62 125 H98 L80 157 Z" fill="#ff7eb3"/>' + wire('M62 159 H98') +
+                label(112, 138, 'LED: anoda (+) u góry', '#fff') + label(112, 164, 'katoda (−) u dołu', '#fff') +
+                wire('M80 159 V205 M62 205 H98 M69 212 H91 M76 219 H84') + label(105, 217, 'GND (−)'));
+        }
+
+        const BOARD_HINT = 'Na płytce stykowej otwory a–e w jednym rzędzie są ze sobą połączone. Układ składaj przy <b>odłączonym zasilaniu</b>.';
+
+        function card(title, body) { return `<div class="helper-card"><h3>${title}</h3>${body}</div>`; }
+
+        function buildAnswer(req) {
+            if (req.error) return card('Doprecyzuj', req.error);
+            if (EXTRA[req.type]) return EXTRA[req.type](req);
+
+            if (req.type === 'divider') {
+                const d = findDivider(req.vin, req.vout);
+                if (!d) return card('Brak dobrej pary', 'Nie ma pary rezystorów dającej to napięcie z błędem poniżej 5%.');
+                const note = req.assumed ? `<p>Przyjęto zasilanie <b>5 V</b>. Jeśli masz inne, napisz np. „z 9V na ${req.vout}V”.</p>` : '';
+                let series = '';
+                if (req.mA > 0) {
+                    const amps = req.mA / 1000, ohms = (req.vin - req.vout) / amps;
+                    series = card('Jeden rezystor szeregowy?', `Dla prądu ${req.mA} mA: <b>R = ${si(ohms, 'Ω')}</b> (dobierz najbliższą dostępną wartość), moc strat ${si(amps * amps * ohms, 'W')}, wybierz rezystor z co najmniej 2× zapasem.
+                        <p>⚠️ Działa <b>tylko przy stałym prądzie</b>. Gdy pobór spadnie, napięcie wzrośnie nawet do ${req.vin} V. Nie zasilaj tak elektroniki.</p>`);
+                }
+                const answer = `<div class="helper-card"><h3>Jakich rezystorów użyć?</h3>Użyj <b>dwóch</b> jako dzielnika: <b>R1 = ${formatOhms(d.r1)}</b> i <b>R2 = ${formatOhms(d.r2)}</b>.
+                    Jeden rezystor nie da stałego napięcia przy zmiennym poborze prądu. Do zasilania urządzenia użyj stabilizatora.</div>`;
+                return answer + series + card(`Dzielnik ${req.vin} V → ${req.vout} V`, note + dividerSchema(req.vin, d.r1, d.r2, d.out) +
+                    `<b>R1 = ${formatOhms(d.r1)}</b>${bandsHtml(d.r1)}<b>R2 = ${formatOhms(d.r2)}</b>${bandsHtml(d.r2)}
+                     Bez obciążenia: <b>${d.out.toFixed(2)} V</b>. Przy tolerancji 5% od ${d.min.toFixed(2)} do ${d.max.toFixed(2)} V.`) +
+                    card('Krok po kroku', `<p>${BOARD_HINT}</p><ol>
+                    <li>R1: jedna nóżka w <b>a5</b>, druga w <b>a10</b>.</li>
+                    <li>R2: jedna nóżka w <b>b10</b>, druga w <b>b15</b>.</li>
+                    <li>Plus zasilania (${req.vin} V) podłącz do <b>e5</b>.</li>
+                    <li>Minus zasilania (GND) podłącz do <b>e15</b>.</li>
+                    <li>Wyjście weź z <b>e10</b>. Masę odbiornika połącz z <b>d15</b>.</li>
+                    <li>Włącz zasilanie i <b>zmierz napięcie</b> między e10 a GND, zanim cokolwiek podłączysz.</li></ol>`) +
+                    card('⚠️ Ważne', `<ul><li>Dzielnik <b>nie jest zasilaczem</b>. Nie zasilaj nim modułów, czujników ani silników; użyj stabilizatora.</li>
+                    <li>Podłączone obciążenie obniża napięcie. Nadaje się do wejść o bardzo małym poborze prądu.</li>
+                    <li>Przed podłączeniem do mikrokontrolera sprawdź w jego dokumentacji maksymalne napięcie wejścia. Napięcie wejściowe dzielnika nie może przekroczyć ${req.vin} V.</li></ul>`);
+            }
+
+            const drop = req.vs - req.led.vf;
+            if (drop < 0.5) return card('Za niskie napięcie', `Dioda ${req.led.name} potrzebuje typowo ok. ${req.led.vf} V. Przy ${req.vs} V zapas jest za mały, żeby dobrze ustawić prąd rezystorem.`);
+            const exact = drop / (req.mA / 1000);
+            const r = RESISTORS.find(v => v >= exact - 1e-6);   // w górę = prąd nie większy niż zadany
+            if (!r) return card('Poza zakresem', 'Nie mam rezystora dla tych danych.');
+            const current = drop / r;
+            const power = current * current * r;
+            const watt = power <= 0.125 ? '0,25 W' : power <= 0.25 ? '0,5 W' : '1 W';
+            const note = req.assumedColor ? '<p>Nie podano koloru, więc przyjęto diodę <b>czerwoną</b>. Dla niebieskiej lub białej wpisz kolor.</p>' : '';
+            return card(`LED ${req.led.name} do ${req.vs} V`, note + ledSchema(req.vs, r) +
+                `<b>R = ${formatOhms(r)}</b>, moc rezystora min. <b>${watt}</b>${bandsHtml(r)}
+                 R = (${req.vs} V − ${req.led.vf} V) / ${req.mA} mA = ${Math.round(exact)} Ω, zaokrąglone w górę.<br>
+                 Prąd: ok. <b>${(current * 1000).toFixed(1)} mA</b>. Przyjęte napięcie diody ${req.led.vf} V to wartość typowa; sprawdź kartę katalogową.`) +
+                card('Krok po kroku', `<p>${BOARD_HINT}</p><ol>
+                <li>Rezystor: jedna nóżka w <b>a5</b>, druga w <b>a10</b> (kierunek dowolny).</li>
+                <li>LED: <b>dłuższa nóżka</b> (anoda, +) w <b>b10</b>, krótsza (katoda, −) w <b>b11</b>.</li>
+                <li>Plus zasilania (${req.vs} V) podłącz do <b>e5</b>.</li>
+                <li>Minus zasilania (GND) podłącz do <b>e11</b>.</li>
+                <li>Sprawdź połączenia i włącz zasilanie. Jeśli dioda nie świeci, odłącz zasilanie i sprawdź jej kierunek.</li></ol>
+                <p>Nigdy nie podłączaj diody bez rezystora. Ten układ jest do zasilacza lub baterii, nie bezpośrednio do pinu mikrokontrolera bez sprawdzenia jego limitów.</p>`);
+        }
+
+        // =============== NOWE KALKULATORY (C i L) ===============
+        function series(list, minExp, maxExp) {
+            const out = [];
+            for (let e = minExp; e <= maxExp; e++) list.forEach(v => out.push(v * 10 ** e));
+            return out;
+        }
+        const nearest = (list, x) => list.reduce((a, b) => Math.abs(Math.log(b / x)) < Math.abs(Math.log(a / x)) ? b : a);
+        const rows = items => '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>';
+        const percent = (real, target) => `${(Math.abs(real - target) / target * 100).toFixed(1)}%`;
+
+        function pickRC(f, R, C) {
+            const k = 1 / (2 * Math.PI * f);
+            if (R) return { R, C: nearest(series(E12, -12, -3), k / R) };
+            if (C) return { C, R: nearest(RESISTORS, k / C) };
+            let best = null;
+            for (const c of series(E6, -10, -5)) {
+                const r = nearest(RESISTORS, k / c);
+                if (r < 1000 || r > 100000) continue;
+                const score = Math.abs(Math.log(r * c / k)) + Math.abs(Math.log10(r / 10000)) * 0.02;
+                if (!best || score < best.score) best = { R: r, C: c, score };
+            }
+            return best;
+        }
+
+        function rcSchema(high) {
+            const a = high ? 'C' : 'R', b = high ? 'R' : 'C';
+            return `<pre>WEJŚCIE ──[ ${a} ]──┬── WYJŚCIE
+                   │
+                 [ ${b} ]
+                   │
+GND ───────────────┴── GND</pre>`;
+        }
+
+        const EXTRA = {
+            rcfilter(q) {
+                const p = q.given ? q : pickRC(q.f, q.R, q.C);
+                if (!p) return card('Poza zakresem', 'Nie mam dobrej pary R i C. Podaj własne R lub C.');
+                const real = 1 / (2 * Math.PI * p.R * p.C);
+                if (!q.given && Math.abs(real - q.f) / q.f > 0.25) return card('Poza zakresem', 'Dla podanego elementu wyszłaby wartość spoza dostępnego zakresu. Zmień R lub C.');
+                return card(`Filtr RC ${q.high ? 'górnoprzepustowy' : 'dolnoprzepustowy'}`, `<div class="big">R = ${si(p.R, 'Ω')}<br>C = ${si(p.C, 'F')}</div>
+                    fc = 1 / (2 * pi * R * C) = <b>${si(real, 'Hz')}</b>${q.given ? '' : ` (różnica od celu ${percent(real, q.f)})`}${rcSchema(q.high)}` +
+                    rows([q.high ? 'Przepuszcza częstotliwości powyżej fc, a niższe osłabia.' : 'Przepuszcza częstotliwości poniżej fc, a wyższe osłabia.',
+                        'Przy fc sygnał jest słabszy o ok. 3 dB. Dalej tłumienie rośnie łagodnie: ok. 20 dB na dekadę.',
+                        'Źródło powinno mieć rezystancję dużo mniejszą niż R, a wejście za filtrem dużo większą. To filtr sygnału, nie zasilania.',
+                        'Płytka: R i C połącz w jednym rzędzie (to punkt wyjścia), a drugi koniec elementu pionowego z GND.']));
+            },
+            lcfilter(q) {
+                const w = 2 * Math.PI * q.f;
+                const L = q.R * Math.SQRT2 / w;   // ten sam wzór dla filtra dolno- i górnoprzepustowego (Butterworth, 2. rząd)
+                const C = 1 / (Math.SQRT2 * w * q.R);
+                const a = q.high ? 'C' : 'L', b = q.high ? 'L' : 'C';
+                return card(`Filtr LC ${q.high ? 'górnoprzepustowy' : 'dolnoprzepustowy'} (2. rzędu)`, `<div class="big">L = ${si(L, 'H')}<br>C = ${si(C, 'F')}</div>
+                    Charakterystyka Butterwortha, fc = ${si(q.f, 'Hz')}, obciążenie ${si(q.R, 'Ω')}${q.assumed ? ' <b>(przyjęte; podaj swoje, bo zmienia wynik)</b>' : ''}.
+                    <pre>WEJŚCIE ──[ ${a} ]──┬── WYJŚCIE
+                 [ ${b} ]  (obciążenie równolegle)
+GND ───────────────┴── GND</pre>` +
+                    rows(['Wzory: L = R * pierwiastek(2) / (2 * pi * fc), C = 1 / (pierwiastek(2) * 2 * pi * fc * R).',
+                        'Wzór zakłada źródło o bardzo małej rezystancji i stałe obciążenie rezystancyjne.',
+                        'Dobierz najbliższe dostępne elementy i sprawdź prąd cewki oraz napięcie kondensatora.',
+                        'Bez właściwego obciążenia filtr LC może podbijać sygnał w okolicy rezonansu.']));
+            },
+            time(q) {
+                const tau = q.R * q.C;
+                return card('Stała czasowa i ładowanie RC', `<div class="big">t = ${si(tau, 's')}</div>t = R * C = ${si(q.R, 'Ω')} * ${si(q.C, 'F')}` +
+                    rows([`po czasie t = ${si(tau, 's')}: ok. 63,2% napięcia zasilania`, `po 3 * t = ${si(3 * tau, 's')}: ok. 95%`, `po 5 * t = ${si(5 * tau, 's')}: ok. 99,3% (praktycznie naładowany)`,
+                        'Napięcie na kondensatorze: Uc = Uzas * (1 - e^(-czas / t)).',
+                        'Rozładowanie przez ten sam opór: po czasie t zostaje ok. 36,8% napięcia.']) +
+                    'Zakłada stałe napięcie i brak innych obciążeń. Elektrolity mają dużą tolerancję, więc rzeczywisty czas może się wyraźnie różnić.');
+            },
+            decoupling(q) {
+                const link = (url, name) => `<p>Źródło: <a href="${url}" target="_blank" rel="noopener" style="color:var(--accent-blue)">${name}</a></p>`;
+                const common = card('Zasady montażu', rows(['Ceramiczny 100 nF jak najbliżej pinu zasilania, z krótkim połączeniem do GND.',
+                    'Typowy zestaw: 100 nF ceramiczny przy każdym pinie zasilania + elektrolit (np. 47-470 µF) na wejściu zasilania płytki, gdy układ ma duże skoki poboru (Wi-Fi, silniki, diody LED). Elektrolit: pasek = minus.',
+                    'Napięcie kondensatora z zapasem; dla tantalowego zwykle co najmniej 2× napięcie zasilania. Pilnuj biegunowości.',
+                    'Gotowe płytki (devboardy) zwykle mają już te kondensatory. Poniższe wartości dotyczą głównie własnego PCB z samym układem.',
+                    'Sprawdź kartę katalogową stabilizatora: nie każdy działa stabilnie z każdym kondensatorem.']));
+                const D = {
+                    esp32: ['ESP32 (klasyczny układ)', ['100 nF przy VDD3P3_CPU i VDD3P3_RTC.', '10 µF na szynie analogowej VDD3P3 (piny 3 i 4) razem z 1 µF lub innymi kondensatorami według schematu referencyjnego.',
+                        'Min. 10 µF na wejściu zasilania płytki.', 'VDD_SDIO: 1 µF w trybie 3,3 V; w trybie 1,8 V 4,7 µF (i rezystor 2 kΩ do GND).',
+                        'Pozostałe piny (VDDA) i filtr LC: według schematu referencyjnego Espressif.'],
+                        link('https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html', 'Espressif - Schematic Checklist')],
+                    espOther: ['Inny wariant ESP32', ['Warianty S2, S3, C3 itd. mają inne piny i zalecenia. Użyj „Schematic Checklist” dla dokładnie swojego układu.'], ''],
+                    stm32: ['STM32 (przykład: seria U5)', ['100 nF ceramiczny przy każdym pinie VDD.', 'Dodatkowo 10 µF (min. 4,7 µF) na układ.', 'VDDA: 100 nF + 1 µF.',
+                        '⚠️ VCAP / VDD11 i pozostałe piny zależą od serii i obudowy. Koniecznie sprawdź dokumentację swojego modelu.'],
+                        link('https://www.st.com/content/st_com/en/technical-documents/an5373-getting-started-with-stm32u5-mcu-hardware-development-stmicroelectronics_asset/chunk-002-topic-an5611-power-supply-schemes.html', 'ST - zasilanie STM32U5')],
+                    avr: ['Arduino / AVR (ATmega)', ['100 nF ceramiczny przy każdym pinie VCC (także AVCC).', 'Jeden kondensator 4,7-22 µF (np. 10 µF) w pobliżu układu.', 'AREF i filtrowanie części analogowej: według karty katalogowej modelu.'],
+                        link('https://onlinedocs.microchip.com/oxy/GUID-A52628F4-6F6F-4C77-80CB-113A0C62DB75-en-US-8/GUID-74E891BB-7089-49D9-983F-240806C7EDF4.html', 'Microchip - Decoupling Capacitors')],
+                    generic: ['Układ ogólny (punkt startowy)', ['100 nF ceramiczny przy każdym pinie zasilania.', 'Około 10 µF w pobliżu układu.', 'Ostateczne wartości weź z karty katalogowej.'], '']
+                }[q.chip];
+                return card(D[0], rows(D[1]) + D[2]) + common;
+            },
+            resonance(q) {
+                const w = 2 * Math.PI * q.f;
+                let L = q.L, C = q.C, text;
+                if (L && C) {
+                    return card('Rezonans LC', `Dla L = ${si(L, 'H')} i C = ${si(C, 'F')}:<div class="big">${si(1 / (2 * Math.PI * Math.sqrt(L * C)), 'Hz')}</div><p>f = 1 / (2 * pi * pierwiastek(L * C))</p>`);
+                }
+                if (L) { C = 1 / (w * w * L); text = `Dla L = ${si(L, 'H')} potrzebujesz:<div class="big">C = ${si(C, 'F')}</div>Najbliższa typowa: ${si(nearest(series(E12, -12, -3), C), 'F')}`; }
+                else if (C) { L = 1 / (w * w * C); text = `Dla C = ${si(C, 'F')} potrzebujesz:<div class="big">L = ${si(L, 'H')}</div>Najbliższa typowa: ${si(nearest(series(E12, -9, -1), L), 'H')}`; }
+                else {
+                    // start: reaktancja ok. 200 omów, potem szukamy pary z typowych wartości
+                    const start = 1 / (w * 200);
+                    let best = null;
+                    for (const c of series(E6, -12, -3).filter(c => c > start / 5 && c < start * 5)) {
+                        const l = nearest(series(E12, -9, 0), 1 / (w * w * c));
+                        const f = 1 / (2 * Math.PI * Math.sqrt(l * c));
+                        const score = Math.abs(f - q.f) / q.f + Math.abs(Math.log10(c / start)) * 0.02;
+                        if (!best || score < best.score) best = { l, c, f, score };
+                    }
+                    if (!best) return card('Poza zakresem', 'Podaj własną wartość L albo C.');
+                    text = `Propozycja z typowych wartości:<div class="big">L = ${si(best.l, 'H')}<br>C = ${si(best.c, 'F')}</div>Wyjdzie ok. <b>${si(best.f, 'Hz')}</b> (różnica ${percent(best.f, q.f)}).`;
+                }
+                return card(`Rezonans ${si(q.f, 'Hz')}`, text + '<p>f = 1 / (2 * pi * pierwiastek(L * C)), czyli C = 1 / ((2 * pi * f)^2 * L) oraz L = 1 / ((2 * pi * f)^2 * C)</p>' + rows([
+                    '<b>Równolegle:</b> w rezonansie duża impedancja (obwód strojony, np. wybór stacji w radiu).',
+                    '<b>Szeregowo:</b> w rezonansie mała impedancja (przepuszcza lub zwiera wybraną częstotliwość). Wzór na f jest ten sam.',
+                    'Pojemności i indukcyjności pasożytnicze, zwłaszcza w MHz i na płytce stykowej, przesuwają wynik. Użyj trymera i zmierz układ.',
+                    'To nie jest kompletny projekt anteny ani nadajnika. Antena wymaga pomiaru i dopasowania, a nadawanie podlega przepisom.']));
+            },
+            saturation(q) {
+                const need = card('Potrzebuję więcej danych', `Ile wytrzyma cewka, najlepiej znaleźć w karcie katalogowej (Isat i Irms). Mogę też <b>oszacować</b> z indukcyjności i rozmiaru.
+                    <p>Wpisz np. „cewka 10uH mała SMD, układ pobiera 1A” albo „cewka wytrzymuje 200mA, układ pobiera 1A”.</p>`);
+                if (q.rating && q.load) {
+                    const ratio = q.load / q.rating;
+                    const verdict = ratio > 1 ? `⛔ <b>Uważaj!</b> Limit cewki to ${si(q.rating, 'A')}, a prąd układu ${si(q.load, 'A')}. Nie używaj jej: może się nasycić lub przegrzać i uszkodzić układ.`
+                        : ratio > 0.7 ? `⚠️ <b>Mały zapas.</b> ${si(q.load, 'A')} to ${Math.round(ratio * 100)}% limitu. Lepiej wybrać mocniejszą cewkę.`
+                        : `✅ ${si(q.load, 'A')} to ${Math.round(ratio * 100)}% podanego limitu. Zapas względem tej liczby jest co najmniej 30%.`;
+                    return card('Prąd cewki', verdict + rows([`Zalecany limit z zapasem: co najmniej ${si(q.load / 0.7, 'A')} (reguła pomocnicza).`,
+                        'Sprawdź osobno Isat (nasycenie, porównaj z prądem szczytowym) i Irms (grzanie, porównaj ze skutecznym). Oba muszą wystarczyć.',
+                        'W przetwornicach prąd szczytowy cewki może być dużo większy niż prąd pobierany przez układ.',
+                        'Limity zależą też od temperatury i definicji producenta.']));
+                }
+                if (!q.L || !q.load) return need;
+
+                // Szacunek: Isat ~ pierwiastek(2 * E / L), gdzie E to energia, jaką korpus może zmagazynować
+                const est = s => [Math.sqrt(2 * s.E[0] * 1e-6 / q.L), Math.sqrt(2 * s.E[1] * 1e-6 / q.L)];
+                const flag = ([lo, hi]) => q.load > hi ? '⛔' : q.load > lo ? '⚠️' : q.load > 0.7 * lo ? '🟡' : '✅';
+                const size = SIZES.find(s => s.key === q.size);
+                let head = '';
+                if (size) {
+                    const [lo, hi] = est(size);
+                    const range = `${si(lo, 'A')} - ${si(hi, 'A')}`;
+                    head = q.load > hi
+                        ? `⛔ <b>Uważaj!</b> Taka cewka, czyli ${si(q.L, 'H')}, ${size.name}, wytrzyma szacunkowo tylko ok. <b>${range}</b>, a Twój układ pobiera <b>${si(q.load, 'A')}</b>. Wpadnie w nasycenie: indukcyjność gwałtownie spadnie, prąd wzrośnie, a cewka i układ mogą się przegrzać lub spalić.`
+                        : q.load > lo ? `⚠️ <b>Niepewnie.</b> Szacunkowy limit cewki (${size.name}) to ${range}, a układ pobiera ${si(q.load, 'A')}. Możliwe nasycenie: sprawdź kartę katalogową konkretnej cewki.`
+                        : q.load > 0.7 * lo ? `🟡 <b>Mały zapas.</b> Szacunkowy limit ${range}, układ pobiera ${si(q.load, 'A')}. Lepiej wybrać większą cewkę.`
+                        : `✅ Szacunkowy limit ${range} jest wyraźnie większy niż ${si(q.load, 'A')}. Mimo to potwierdź w karcie katalogowej.`;
+                } else {
+                    head = `Nie podano rozmiaru cewki, więc poniżej szacunek dla różnych obudów (prąd układu: <b>${si(q.load, 'A')}</b>).`;
+                }
+                const list = SIZES.map(s => { const r = est(s); return `<li>${flag(r)} ${s.name}: ok. ${si(r[0], 'A')} - ${si(r[1], 'A')}</li>`; }).join('');
+                const fit = SIZES.find(s => est(s)[0] >= q.load * 1.3);
+                return card(`Prąd cewki ${si(q.L, 'H')}`, `<p>${head}</p><ul>${list}</ul>` +
+                    `<p>${fit ? `Najmniejszy typ, który powinien wystarczyć z zapasem 30%: <b>${fit.name}</b>.` : 'Tak duży prąd wymaga cewki z karty katalogowej o dużym prądzie nasycenia.'}</p>` +
+                    rows(['Wzór (przybliżony): Isat = pierwiastek(2 * E / L), gdzie E to energia, jaką korpus cewki może zmagazynować. Rośnie z rozmiarem, a przy większym L prąd nasycenia spada.',
+                        '<b>To tylko szacunek orientacyjny, możliwy błąd rzędu 50% lub więcej.</b> Cewki o tej samej indukcyjności i obudowie różnią się rdzeniem. Wiążący jest Isat z karty katalogowej.',
+                        'Nasycenie i grzanie to dwa osobne limity (Isat i Irms): sprawdź oba. W przetwornicach liczy się prąd szczytowy, większy niż średni.']));
+            }
+        };
+
+        // =============== ASYSTENT: TRYB MANUAL ===============
+        // Formularz składa to samo zdanie, które można wpisać w trybie Auto (jedna wspólna walidacja)
+        const FORMS = {
+            divider: { name: 'Zmiana napięcia (dzielnik)', fields: [['Napięcie wejściowe [V]'], ['Napięcie wyjściowe [V]']], text: v => `dzielnik z ${v[0]}v na ${v[1]}v`, need: 2 },
+            led: { name: 'Dioda LED', fields: [['Napięcie zasilania [V]'], ['Kolor', ['czerwona', 'żółta', 'pomarańczowa', 'zielona', 'niebieska', 'biała']], ['Prąd [mA]']], text: v => `${v[1]} dioda led do ${v[0]}v, ${v[2] || 10}ma`, need: 1 },
+            rc: { name: 'Filtr RC / LC', fields: [['Częstotliwość [Hz]'], ['Układ', ['RC', 'LC']], ['Typ', ['dolnoprzepustowy', 'górnoprzepustowy']], ['R lub obciążenie [Ω] (opcjonalnie)']], text: v => `filtr ${v[1]} ${v[2]} ${v[0]}hz ${v[3] ? v[3] + ' om' : ''}`, need: 1 },
+            time: { name: 'Czas ładowania (RC)', fields: [['Rezystancja [Ω]'], ['Pojemność [µF]']], text: v => `czas ładowania ${v[0]} om ${v[1]}uf`, need: 2 },
+            decoupling: { name: 'Kondensatory odsprzęgające', fields: [['Układ', ['ESP32', 'STM32', 'Arduino', 'inny układ']]], text: v => `odsprzęganie ${v[0]}`, need: 0 },
+            resonance: { name: 'Rezonans LC', fields: [['Częstotliwość [kHz]'], ['Cewka [µH] (opcjonalnie)'], ['Kondensator [pF] (opcjonalnie)']], text: v => `rezonans ${v[0]}khz ${v[1] ? v[1] + 'uh' : ''} ${v[2] ? v[2] + 'pf' : ''}`, need: 1 },
+            saturation: { name: 'Prąd cewki / nasycenie', fields: [['Indukcyjność [µH]'], ['Prąd układu (szczytowy) [mA]'], ['Rozmiar cewki', ['chip SMD (0603-1210)', 'mała SMD (4x4)', 'średnia SMD (6x6)', 'duża SMD (10x10)', 'osiowa przewlekana', 'toroid / ferryt']], ['Limit z karty [mA] (opcjonalnie)']],
+                text: v => `cewka ${v[0]}uh ${v[2]} ${v[3] ? 'wytrzymuje ' + v[3] + 'ma,' : ''} układ pobiera ${v[1]}ma`, need: 2 }
+        };
+
+        function renderForm() {
+            const form = FORMS[document.getElementById('calc-type').value];
+            document.getElementById('calc-fields').innerHTML = form.fields.map(([name, options]) =>
+                `<label>${name}${options ? `<select>${options.map(o => `<option>${o}</option>`).join('')}</select>` : '<input inputmode="decimal">'}</label>`).join('');
+            document.getElementById('helper-output').innerHTML = '';
+        }
+
+        function runForm() {
+            const form = FORMS[document.getElementById('calc-type').value];
+            const controls = [...document.querySelectorAll('#calc-fields input, #calc-fields select')];
+            const values = controls.map(c => c.value.trim().replace(',', '.'));
+            const output = document.getElementById('helper-output');
+            const bad = controls.some((c, i) => c.tagName === 'INPUT' && values[i] && !(Number(values[i]) > 0));
+            const inputs = values.filter((_, i) => controls[i].tagName === 'INPUT');
+            if (bad || inputs.slice(0, form.need).some(v => !v)) {
+                output.innerHTML = card('Sprawdź pola', 'Wpisz liczby większe od zera (bez jednostek) w wymaganych polach.');
+                return;
+            }
+            output.innerHTML = buildAnswer(parseRequest(form.text(values)));
+        }
+
+        function runHelper() {
+            const text = document.getElementById('helper-input').value.trim();
+            document.getElementById('helper-output').innerHTML = buildAnswer(parseRequest(text));
+        }
+
+        function useExample(text) {
+            document.getElementById('helper-input').value = text;
+            runHelper();
+        }
+
+        Object.entries(FORMS).forEach(([k, f]) => document.getElementById('calc-type').add(new Option(f.name, k)));
+        renderForm();
         initApp();
     </script>
 </body>
