@@ -1157,6 +1157,7 @@
 
         function resetScanner() {
             if (!SCAN_TABS.includes(activeTab)) return;
+            ocrJob++;
             frozenCanvas.style.display = 'none';
             video.style.display = 'block';
             document.getElementById('info-card').style.display = 'none';
@@ -1239,7 +1240,9 @@
 
         function showTab(tab) {
             activeTab = tab;
+            ocrJob++;
             const isScan = SCAN_TABS.includes(tab);
+            if (tab === 'c' || tab === 'l') ensureOcr().catch(() => {});   // ładujemy odczyt z wyprzedzeniem
             document.getElementById('scanner-view').style.display = isScan ? 'flex' : 'none';
             document.getElementById('helper-view').style.display = isScan ? 'none' : 'flex';
             for (const name of ['scan', 'c', 'l', 'helper']) {
@@ -1301,8 +1304,8 @@
                 <li>Skaner nie rozpoznaje srebrnego paska ani rezystorów 3-paskowych. W razie wątpliwości zmierz miernikiem.</li></ul>`,
             c: `<h3>C - kondensatory</h3>
                 <p><b>Ceramiczny</b> to mała żółta, brązowa lub niebieska kropla albo kostka z kodem, np. <b>104</b>. <b>Elektrolityczny</b> to walec z paskiem oraz napisem w µF i V.</p>
-                <p><b>AUTO:</b> ustaw element w żółtej ramce i trzymaj telefon nieruchomo. Aplikacja sama zrobi zdjęcie. <b>MANUAL:</b> naciśnij zielony przycisk.</p>
-                <p>⚠️ Aplikacja <b>nie czyta liter i cyfr</b> z obrazu. Po zdjęciu powiększ napis na karcie i <b>wpisz kod</b>. Wynik liczy się od razu, a poprawka to zmiana tekstu albo wybór z list.</p>
+                <p><b>AUTO:</b> ustaw element w żółtej ramce i trzymaj telefon nieruchomo. Aplikacja sama zrobi zdjęcie i odczyta napis. <b>MANUAL:</b> naciśnij zielony przycisk, a aplikacja odczyta napis ze zdjęcia.</p>
+                <p>🤖 Po zdjęciu aplikacja <b>sama próbuje odczytać napis</b> (OCR) i podaje wynik. Odczyt bywa błędny, zwłaszcza przy drobnym, błyszczącym lub wytłoczonym druku, więc <b>zawsze porównaj z elementem</b>. Kod możesz poprawić w polu albo wybrać z list. Przycisk „Czytaj z widocznego fragmentu” czyta to, co jest powiększone na karcie.</p><p>Pierwszy odczyt pobiera bibliotekę (kilka-kilkanaście MB), więc potrzebny jest internet. Później działa szybciej.</p>
                 <h4>Jak ustawić element, żeby napis był czytelny?</h4>
                 <ul><li>Napis skieruj do kamery i wypełnij nim ramkę. Telefon trzymaj w takiej odległości, żeby obraz był ostry.</li>
                 <li>Światło rozproszone z boku. Błyszcząca obudowa potrafi dać odblask, który zakrywa cyfry: zmień kąt.</li>
@@ -1313,8 +1316,8 @@
                 <p>Przed dotknięciem elementów upewnij się, że układ jest odłączony, a kondensator rozładowany.</p>`,
             l: `<h3>L - cewki (dławiki)</h3>
                 <p>Cewka to zwinięty drut, często w kolorowej lub czarnej obudowie z kodem, np. <b>101</b> albo <b>4R7</b>.</p>
-                <p><b>AUTO:</b> ustaw cewkę w żółtej ramce i trzymaj telefon nieruchomo. Aplikacja sama zrobi zdjęcie. <b>MANUAL:</b> naciśnij zielony przycisk.</p>
-                <p>⚠️ Aplikacja <b>nie czyta liter i cyfr</b> z obrazu. Po zdjęciu powiększ napis na karcie i <b>wpisz kod</b>. Wynik liczy się od razu.</p>
+                <p><b>AUTO:</b> ustaw cewkę w żółtej ramce i trzymaj telefon nieruchomo. Aplikacja sama zrobi zdjęcie i odczyta napis. <b>MANUAL:</b> naciśnij zielony przycisk, a aplikacja odczyta napis ze zdjęcia.</p>
+                <p>🤖 Po zdjęciu aplikacja <b>sama próbuje odczytać kod</b> (OCR). Odczyt bywa błędny, więc <b>zawsze porównaj z elementem</b> i popraw w polu. Przycisk „Czytaj z widocznego fragmentu” czyta to, co jest powiększone na karcie. Pierwszy odczyt pobiera bibliotekę, więc potrzebny jest internet.</p>
                 <h4>Jak ustawić element, żeby napis był czytelny?</h4>
                 <ul><li>Napis skieruj do kamery i wypełnij nim ramkę. Poczekaj chwilę na ostrość.</li>
                 <li>Światło rozproszone z boku, bez odblasku na obudowie. Ciemne obudowy wymagają więcej światła.</li>
@@ -1495,7 +1498,9 @@
             document.getElementById('model-status').innerText = 'Zdjęcie zrobione - przepisz kod z powiększenia';
             capFrame = frame;
             capView = { cx: 0.5, cy: 0.5, zoom: 2.5 };
+            ocrStatusText = '';
             renderComponentCard();
+            autoRead();
         }
 
         const compKindType = () => activeTab === 'l' ? 'inductor' : compType;
@@ -1533,7 +1538,9 @@
             document.getElementById('info-content').innerHTML = `
                 <canvas id="cap-preview" width="640" height="320" aria-label="Powiększony fragment zdjęcia"></canvas>
                 <label class="cap-label">Powiększenie <input type="range" id="cap-zoom" min="1" max="6" step="0.1" value="${capView.zoom}"></label>
-                <div class="info-row" style="font-size: 12px; color: var(--text-muted);">Przeciągnij palcem po obrazie, by go przesunąć. Aplikacja <b>nie czyta napisów</b> z obrazu: przepisz kod poniżej.</div>
+                <div class="info-row" style="font-size: 12px; color: var(--text-muted);">Przeciągnij palcem po obrazie, by go przesunąć.</div>
+                <button class="mini-btn" onclick="rereadFromView()">🔍 Czytaj z widocznego fragmentu</button>
+                <div id="ocr-status" class="info-row" style="font-size: 13px;" aria-live="polite">${ocrStatusText}</div>
                 <hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">
                 ${typeSelect}
                 <label class="cap-label">Kod z elementu
@@ -1641,6 +1648,298 @@
             };
             c.onpointerup = c.onpointercancel = () => { drag = null; };
         }
+
+        // =============== OCR: AUTOMATYCZNY ODCZYT NAPISU (C i L) ===============
+        // Tesseract.js działa w przeglądarce. Pierwsze użycie pobiera bibliotekę i dane języka (potrzebny internet),
+        // potem przeglądarka trzyma je w pamięci podręcznej.
+        const OCR_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+        let ocrWorkerPromise = null;
+        let ocrJob = 0;               // unieważnia odczyt, gdy zrobiono nowe zdjęcie lub zmieniono zakładkę
+        let ocrStatusText = '';
+
+        function setOcrStatus(html) {
+            ocrStatusText = html;
+            const el = document.getElementById('ocr-status');
+            if (el) el.innerHTML = html;
+        }
+
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const tag = document.createElement('script');
+                tag.src = src;
+                tag.onload = resolve;
+                tag.onerror = () => reject(new Error('Nie można pobrać ' + src));
+                document.head.appendChild(tag);
+            });
+        }
+
+        function ensureOcr() {
+            if (!ocrWorkerPromise) {
+                ocrWorkerPromise = (async () => {
+                    if (!window.Tesseract) await loadScript(OCR_URL);
+                    const worker = await Tesseract.createWorker('eng', 1, {
+                        logger: m => {
+                            if (m && /loading|initializing/.test(m.status || '')) {
+                                setOcrStatus(`⏳ Przygotowuję odczyt (pierwszy raz trwa dłużej)… ${Math.round((m.progress || 0) * 100)}%`);
+                            }
+                        }
+                    });
+                    await worker.setParameters({ tessedit_pageseg_mode: '11', preserve_interword_spaces: '1' });   // 11 = rozproszony tekst
+                    return worker;
+                })().catch(err => { ocrWorkerPromise = null; throw err; });
+            }
+            return ocrWorkerPromise;
+        }
+
+        // Wycina fragment zapisanego zdjęcia (ten sam układ co podgląd w karcie)
+        function cropCanvas(cx, cy, zoom, outW, outH) {
+            const c = document.createElement('canvas');
+            c.width = outW;
+            c.height = outH;
+            const w = capFrame.width, h = capFrame.height;
+            const sw = Math.min(w, h) * ROI_FRACTION / zoom, sh = sw * outH / outW;
+            c.getContext('2d').drawImage(capFrame, w * cx - sw / 2, h * cy - sh / 2, sw, sh, 0, 0, outW, outH);
+            return c;
+        }
+
+        // Próg Otsu dla histogramu 0-255
+        function otsu(hist) {
+            let total = 0, sumAll = 0;
+            for (let v = 0; v < 256; v++) { total += hist[v]; sumAll += v * hist[v]; }
+            let wB = 0, sumB = 0, maxVar = -1, threshold = 128;
+            for (let v = 0; v < 256; v++) {
+                wB += hist[v];
+                if (!wB) continue;
+                const wF = total - wB;
+                if (!wF) break;
+                sumB += v * hist[v];
+                const diff = sumB / wB - (sumAll - sumB) / wF;
+                const between = wB * wF * diff * diff;
+                if (between > maxVar) { maxVar = between; threshold = v; }
+            }
+            return threshold;
+        }
+
+        // Silnik OCR gubi się, gdy etykieta z napisem jest otoczona innym tłem (blat, obudowa).
+        // Szukamy obszaru tła napisu (dominujący odcień w środku) i wszystko poza nim wygładzamy.
+        function flattenOutside(V, W, H) {
+            const bins = new Uint32Array(32);
+            for (let y = Math.floor(H * 0.25); y < H * 0.75; y += 2) {
+                for (let x = Math.floor(W * 0.25); x < W * 0.75; x += 2) bins[V[y * W + x] >> 3]++;
+            }
+            let top = 0;
+            for (let b = 1; b < 32; b++) if (bins[b] > bins[top]) top = b;
+            const bg = top * 8 + 4;
+            const S = 3, GW = Math.ceil(W / S), GH = Math.ceil(H / S);
+            const at = (gx, gy) => V[Math.min(H - 1, gy * S) * W + Math.min(W - 1, gx * S)];
+            // Największy spójny obszar w kolorze tła, który zahacza o środek kadru
+            // (wnętrze litery, np. "0", nie może zostać uznane za całą etykietę)
+            const seen = new Uint8Array(GW * GH);
+            let best = null;
+            for (let sy = Math.floor(GH * 0.25); sy < GH * 0.75; sy++) {
+                for (let sx = Math.floor(GW * 0.25); sx < GW * 0.75; sx++) {
+                    const start = sy * GW + sx;
+                    if (seen[start] || Math.abs(at(sx, sy) - bg) > 36) continue;
+                    const stack = [start];
+                    seen[start] = 1;
+                    const box = { count: 0, minX: GW, maxX: 0, minY: GH, maxY: 0 };
+                    while (stack.length) {
+                        const cell = stack.pop(), gx = cell % GW, gy = (cell - gx) / GW;
+                        box.count++;
+                        if (gx < box.minX) box.minX = gx; if (gx > box.maxX) box.maxX = gx;
+                        if (gy < box.minY) box.minY = gy; if (gy > box.maxY) box.maxY = gy;
+                        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                            const nx = gx + dx, ny = gy + dy;
+                            if (nx < 0 || ny < 0 || nx >= GW || ny >= GH || seen[ny * GW + nx]) continue;
+                            if (Math.abs(at(nx, ny) - bg) > 36) continue;
+                            seen[ny * GW + nx] = 1;
+                            stack.push(ny * GW + nx);
+                        }
+                    }
+                    if (!best || box.count > best.count) best = box;
+                }
+            }
+            if (!best) return;
+            const minX = best.minX, maxX = best.maxX, minY = best.minY, maxY = best.maxY;
+            const m = S * 3;   // zawężamy do środka, żeby odciąć ciemną krawędź obudowy
+            const x0 = minX * S + m, x1 = (maxX + 1) * S - m, y0 = minY * S + m, y1 = (maxY + 1) * S - m;
+            for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) if (x < x0 || x > x1 || y < y0 || y > y1) V[y * W + x] = bg;
+            }
+        }
+
+        // Obrót, skala szarości, rozciągnięcie kontrastu i ciemny napis na jasnym tle.
+        // Napis to mniejszość pikseli w środku kadru: jeśli jest jaśniejszy od reszty, odwracamy obraz.
+        // flip = odwrotna polaryzacja (druga próba), binarize = czerń-biel.
+        function prepareForOcr(src, rot, binarize, flip) {
+            const swap = rot === 90 || rot === 270;
+            const c = document.createElement('canvas');
+            c.width = swap ? src.height : src.width;
+            c.height = swap ? src.width : src.height;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.translate(c.width / 2, c.height / 2);
+            ctx.rotate(rot * Math.PI / 180);
+            ctx.drawImage(src, -src.width / 2, -src.height / 2);
+
+            const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data, W = c.width, H = c.height, n = W * H;
+            const g = new Uint8Array(n), hist = new Uint32Array(256);
+            for (let i = 0; i < n; i++) {
+                g[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) | 0;
+                hist[g[i]]++;
+            }
+            let lo = 0, hi = 255, acc = 0;
+            for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * 0.02) { lo = v; break; } }
+            acc = 0;
+            for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= n * 0.02) { hi = v; break; } }
+            const span = Math.max(1, hi - lo);
+            const whole = new Uint32Array(256), center = new Uint32Array(256);
+            for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) {
+                    const i = y * W + x;
+                    g[i] = Math.max(0, Math.min(255, Math.round((g[i] - lo) * 255 / span)));
+                    whole[g[i]]++;
+                    if (x > W * 0.25 && x < W * 0.75 && y > H * 0.25 && y < H * 0.75) center[g[i]]++;
+                }
+            }
+            const ct = otsu(center);
+            let above = 0, below = 0;
+            for (let v = 0; v < 256; v++) { if (v > ct) above += center[v]; else below += center[v]; }
+            const textIsBright = above < below;          // jaśniejsza grupa jest mniejsza = napis
+            const invert = textIsBright !== !!flip;
+            const V = new Uint8Array(n);
+            for (let i = 0; i < n; i++) V[i] = invert ? 255 - g[i] : g[i];
+            flattenOutside(V, W, H);
+
+            let threshold = -1;
+            if (binarize) {
+                const h3 = new Uint32Array(256);
+                for (let i = 0; i < n; i++) h3[V[i]]++;
+                threshold = otsu(h3);
+            }
+            for (let i = 0; i < n; i++) {
+                const v = threshold >= 0 ? (V[i] > threshold ? 255 : 0) : V[i];
+                d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v;
+                d[i * 4 + 3] = 255;
+            }
+            ctx.putImageData(img, 0, 0);
+            return c;
+        }
+
+        // Typowe pomyłki OCR w miejscach, gdzie powinny być cyfry
+        const DIGIT_FIX = { O: '0', Q: '0', D: '0', I: '1', L: '1', S: '5', B: '8', Z: '2', G: '6' };
+        const digitize = s => s.replace(/[OQDILSBZG]/g, ch => DIGIT_FIX[ch]);
+        const STD_VOLTS = [4, 6.3, 10, 16, 25, 35, 50, 63, 80, 100, 160, 200, 250, 350, 400, 450];
+        const STD_CAPS = [1, 2.2, 3.3, 4.7, 10, 22, 33, 47, 100, 220, 330, 470, 1000, 2200, 3300, 4700, 10000];
+
+        // Zwraca { code, type, score, volt } albo null. score: 4+ pewny, 3 dobry, 1-2 słaby
+        function parseOcr(text, kind) {
+            const up = text.replace(/[\u00B5\u03BC\u039C]/g, 'u').toUpperCase();   // µ -> U (przed zamianą na wielkie litery)
+            const voltMatch = up.match(/(\d{1,3}(?:[.,]\d)?)\s*(?:WV|VDC|V)\b/);
+            const volt = voltMatch ? Number(voltMatch[1].replace(',', '.')) : null;
+
+            if (kind === 'c') {   // elektrolit: pojemność z jednostką µF i napięcie
+                const upD = up.replace(/[OQDILSBZG\d.,]+(?=\s*[UHL]?F\b)/g, digitize);
+                const cap = upD.match(/(\d+(?:[.,]\d+)?)\s*([UHLP])?\s*F\b/);   // OCR często czyta µ jako p
+                if (cap) {
+                    const value = Number(cap[1].replace(',', '.'));
+                    const typical = STD_CAPS.includes(value) && volt !== null && STD_VOLTS.includes(volt);
+                    if (value > 0 && ((cap[2] && cap[2] !== 'P') || typical)) {
+                        const known = volt === null || STD_VOLTS.includes(volt);
+                        return { type: 'electrolytic', code: `${value}uF` + (volt ? ` ${volt}V` : ''), score: (volt ? 4 : 2.5) + (known ? 0.5 : 0), volt };
+                    }
+                }
+            }
+
+            const tokens = up.split(/[\n ]+/).map(t => t.replace(/(\d)[)\]}]$/, '$1J').replace(/[^A-Z0-9.,]/g, '').replace(',', '.')).filter(Boolean);   // ")" na końcu to zwykle litera J
+            const tolLetters = kind === 'l' ? 'FGJKM' : 'BCDFGJKMZ';
+            let best = null;
+            tokens.forEach((token, idx) => {
+                if (/^\d{1,3}(\.\d)?V$/.test(token)) return;   // np. "250V" to napięcie
+                if (tokens[idx + 1] === 'V' || (volt !== null && Number(token) === volt && tokens[idx + 1] === undefined)) return;   // to napięcie, nie kod
+                const last = token.slice(-1);
+                const variants = [...new Set([token, digitize(token),
+                    tolLetters.includes(last) ? digitize(token.slice(0, -1)) + last : token])];
+                for (const v of variants) {
+                    let score = 0, ok = false;
+                    if (kind === 'c') {
+                        const r = decodeCeramic(v);
+                        ok = !!r;
+                        if (/^[0-2][A-Z]\d{3}[BCDFGJKMZ]?$/.test(v)) score = 4.5;
+                        else if (/^\d{3}[BCDFGJKMZ]?$/.test(v)) score = 3 + (/[A-Z]$/.test(v) ? 1 : 0);
+                        else if (/^\d+[PNU]\d+$/.test(v) || /^\d*R\d+$/.test(v)) score = 3;
+                        else if (/^\d{2}$/.test(v)) score = 1.5;   // np. "22" = 22 pF; pojedyncza cyfra to szum
+                        if (r && volt && Number(v) === volt) ok = false;
+                    } else {
+                        ok = !!decodeInductor(v);
+                        if (/^\d{3}[FGJKM]?$/.test(v)) score = 3 + (/[A-Z]$/.test(v) ? 1 : 0);
+                        else if (/^\d*R\d+$/.test(v) && /\d/.test(v)) score = 3.5;
+                        else if (/^\d+(?:\.\d+)?[NUM]H$/.test(v)) score = 4;
+                    }
+                    if (ok && score > 0 && (!best || score > best.score)) best = { type: kind === 'c' ? 'ceramic' : 'inductor', code: v, score, volt };
+                }
+            });
+            if (!best || best.score < 1.5) return null;
+            if (best.type === 'ceramic' && best.volt && STD_VOLTS.includes(best.volt)) best.code += ` ${best.volt}V`;
+            return best;
+        }
+
+        // Kilka podejść: różne obroty (napis na walcu bywa pionowo), potem czerń-biel
+        async function readComponent(canvas, job) {
+            const worker = await ensureOcr();
+            // [obrót, czerń-biel, odwrócona polaryzacja]
+            const plans = [[0, false, false], [90, false, false], [270, false, false], [180, false, false], [0, false, true], [90, false, true], [270, false, true], [0, true, false]];
+            const raws = [];
+            let best = null;
+            for (let i = 0; i < plans.length; i++) {
+                if (job !== ocrJob) return null;
+                setOcrStatus(`🔎 Czytam napis… (${i + 1}/${plans.length})`);
+                const { data } = await worker.recognize(prepareForOcr(canvas, plans[i][0], plans[i][1], plans[i][2]));
+                const text = (data.text || '').trim();
+                if (text) raws.push(text.replace(/\s+/g, ' '));
+                const parsed = parseOcr(text, activeTab);
+                if (parsed && (!best || parsed.score > best.score)) best = { ...parsed, raw: text.replace(/\s+/g, ' ') };
+                if (best && best.score >= 3) break;
+            }
+            return { best, raws };
+        }
+
+        function applyOcr(result, overwrite) {
+            const field = document.getElementById('comp-code');
+            if (!result || !field) return;
+            const best = result.best;
+            if (!best) {
+                const seen = result.raws.length ? ` Widziałam: „${result.raws.slice(0, 2).join(' / ').slice(0, 60)}”.` : '';
+                setOcrStatus(`⚠️ Nie udało się odczytać kodu.${seen} Powiększ napis suwakiem i naciśnij „Czytaj z widocznego fragmentu”, popraw światło albo wpisz kod.`);
+                return;
+            }
+            if (activeTab === 'c' && best.type !== compType) {   // np. rozpoznano elektrolit
+                compType = best.type;
+                renderComponentCard();
+            }
+            const f = document.getElementById('comp-code');
+            const confidence = best.score >= 4 ? 'wysoka' : best.score >= 3 ? 'średnia' : 'niska';
+            if (!overwrite && f.value.trim()) {
+                setOcrStatus(`🤖 Odczyt: <b>${best.code}</b> (nie nadpisano Twojego wpisu).`);
+                return;
+            }
+            setCompCode(best.code);
+            setOcrStatus(`🤖 Odczytano automatycznie: <b>${best.code}</b>. Pewność: ${confidence}. <b>Porównaj z napisem na elemencie</b> i popraw, jeśli trzeba. Surowy tekst: „${best.raw.slice(0, 50)}”.`);
+        }
+
+        async function runOcr(canvas, overwrite) {
+            const job = ++ocrJob;
+            setOcrStatus('🔎 Czytam napis…');
+            try {
+                const result = await readComponent(canvas, job);
+                if (job === ocrJob) applyOcr(result, overwrite);
+            } catch (err) {
+                console.error('OCR:', err);
+                if (job === ocrJob) setOcrStatus('⚠️ Nie mogę uruchomić automatycznego odczytu (potrzebny internet przy pierwszym użyciu). Wpisz kod ręcznie.');
+            }
+        }
+
+        function autoRead() { runOcr(cropCanvas(0.5, 0.5, 1, 900, 900), false); }
+        function rereadFromView() { runOcr(cropCanvas(capView.cx, capView.cy, capView.zoom, 1280, 640), true); }
 
         // =============== ASYSTENT: ROZPOZNAWANIE PROŚBY ===============
         const NUM = '(\\d+(?:\\.\\d+)?)';
