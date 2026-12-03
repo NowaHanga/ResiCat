@@ -399,7 +399,7 @@
         .chip i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #fff8; }
 
         /* --- Numery pasków --- */
-        .band-slot { flex: 1 1 45%; display: flex; align-items: center; gap: 6px; }
+        .band-slot { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; }
         .band-number {
             flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--accent-blue);
             color: #161622; font-weight: 900; font-size: 13px;
@@ -438,6 +438,49 @@
         #info-card details { margin: 6px 0; font-size: 13px; color: var(--accent-blue); }
         #info-card summary { cursor: pointer; padding: 4px 0; }
         .mini-btn { margin-top: 8px; background: transparent; color: var(--accent-blue); border: 1px solid var(--accent-blue); border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+        /* --- Dodawanie / usuwanie pasków --- */
+        .band-btn { flex: 0 0 28px; height: 28px; border-radius: 50%; border: 1px solid var(--accent-blue); background: transparent;
+            color: var(--accent-blue); font-size: 15px; line-height: 1; padding: 0; cursor: pointer; }
+        .band-btn.del { border-color: var(--accent-pink); color: var(--accent-pink); }
+        .band-btn:disabled { opacity: 0.25; cursor: default; }
+        .band-tools { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--text-muted); }
+        .band-tools .mini-btn { margin-top: 0; padding: 5px 10px; font-size: 12px; }
+
+        /* --- Tryb MANUAL (bez kamery) i przyciemniony przełącznik w Asystencie --- */
+        .mode-selector.disabled { opacity: 0.35; pointer-events: none; }
+        .manual-note { font-size: 12px; color: var(--text-muted); text-align: center; margin: 0 0 6px 0; }
+
+        /* --- Kotek: szukanie = uszy i wąsy, czytanie = mrużenie i gałki oczne --- */
+        .cat-container svg { overflow: visible; }
+        .cat-container.searching .ear-left-group, .cat-container.searching .ear-right-group,
+        .whisk-l, .whisk-r, .cat-container .eye { transform-box: fill-box; }
+        .cat-container.searching .ear-left-group { transform-origin: 50% 100%; animation: ear-twitch-l 2.8s ease-in-out infinite; }
+        .cat-container.searching .ear-right-group { transform-origin: 50% 100%; animation: ear-twitch-r 3.3s ease-in-out infinite; }
+        .cat-container.searching .whisk-l { transform-origin: 100% 50%; animation: whisk-l 1.9s ease-in-out infinite; }
+        .cat-container.searching .whisk-r { transform-origin: 0% 50%; animation: whisk-r 1.9s ease-in-out infinite; }
+        @keyframes ear-twitch-l { 0%, 62%, 100% { transform: rotate(0); } 70% { transform: rotate(-9deg); } 78% { transform: rotate(3deg); } 86% { transform: rotate(-6deg); } 93% { transform: rotate(0); } }
+        @keyframes ear-twitch-r { 0%, 40%, 100% { transform: rotate(0); } 50% { transform: rotate(9deg); } 58% { transform: rotate(-3deg); } 66% { transform: rotate(6deg); } 74% { transform: rotate(0); } }
+        @keyframes whisk-l { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+        @keyframes whisk-r { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-5deg); } }
+        .cat-container .pupil { display: none; }
+        .cat-container.reading .pupil { display: block; animation: read-look 2.4s steps(1, end) infinite; }
+        .cat-container.reading .eye { transform-origin: 50% 50%; animation: squint 2.4s ease-in-out infinite; }
+        .cat-container.reading .eyebrow-left, .cat-container.reading .eyebrow-right { transform: translateY(5px); }
+        @keyframes squint { 0%, 100% { transform: scaleY(0.5); } 50% { transform: scaleY(0.42); } }
+        @keyframes read-look {
+            0% { transform: translate(-9px, -3px); } 12% { transform: translate(-3px, -3px); } 24% { transform: translate(4px, -3px); } 36% { transform: translate(9px, -3px); }
+            50% { transform: translate(-9px, 3px); } 62% { transform: translate(-3px, 3px); } 74% { transform: translate(4px, 3px); } 86% { transform: translate(9px, 3px); } 100% { transform: translate(-9px, -3px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .cat-container.searching svg *, .cat-container.reading svg * { animation: none !important; }
+        }
+
+        /* --- Kalkulator zwojów --- */
+        .coil-box { width: 100%; box-sizing: border-box; margin: 10px 0; background: var(--card-bg); border: 1px solid #33334d; border-radius: 12px; padding: 8px 12px; }
+        .coil-box summary { cursor: pointer; color: var(--accent-blue); font-weight: 700; padding: 4px 0; }
+        .coil-note { font-size: 12px; color: var(--text-muted); margin: 6px 0; }
+        .helper-card .sub { font-size: 12px; color: var(--text-muted); }
     </style>
 </head>
 <body>
@@ -476,6 +519,7 @@
             <button id="btn-auto" class="mode-btn active" onclick="setMode('auto')">Auto</button>
             <button id="btn-manual" class="mode-btn" onclick="setMode('manual')">Manual</button>
         </div>
+        <div id="mode-note" class="manual-note" hidden></div>
     </header>
 
     <main id="scanner-view" class="view">
@@ -514,12 +558,18 @@
             </g>
 
             <g id="eyes-searching">
-                <circle cx="70" cy="82" r="25" fill="var(--accent-blue)"/>
-                <circle cx="160" cy="82" r="25" fill="var(--accent-blue)"/>
-                <circle cx="70" cy="82" r="21" fill="var(--bg-color)"/>
-                <circle cx="62" cy="73" r="7" fill="#ffffff"/>
-                <circle cx="160" cy="82" r="21" fill="var(--bg-color)"/>
-                <circle cx="152" cy="73" r="7" fill="#ffffff"/>
+                <g class="eye eye-l">
+                    <circle cx="70" cy="82" r="25" fill="var(--accent-blue)"/>
+                    <circle cx="70" cy="82" r="21" fill="var(--bg-color)"/>
+                    <circle class="pupil" cx="70" cy="82" r="9" fill="var(--accent-blue)"/>
+                    <circle cx="62" cy="73" r="7" fill="#ffffff"/>
+                </g>
+                <g class="eye eye-r">
+                    <circle cx="160" cy="82" r="25" fill="var(--accent-blue)"/>
+                    <circle cx="160" cy="82" r="21" fill="var(--bg-color)"/>
+                    <circle class="pupil" cx="160" cy="82" r="9" fill="var(--accent-blue)"/>
+                    <circle cx="152" cy="73" r="7" fill="#ffffff"/>
+                </g>
             </g>
 
             <g id="eyes-found" style="display: none;">
@@ -527,13 +577,16 @@
                 <path d="M 138 82 Q 160 58 182 82" fill="none" stroke="var(--accent-mint)" stroke-width="6" stroke-linecap="round"/>
             </g>
 
-            <line x1="18" y1="92" x2="36" y2="89" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
-            <line x1="16" y1="103" x2="34" y2="102" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
-            <line x1="20" y1="114" x2="36" y2="111" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
-
-            <line x1="212" y1="92" x2="194" y2="89" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
-            <line x1="214" y1="103" x2="196" y2="102" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
-            <line x1="210" y1="114" x2="194" y2="111" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
+            <g class="whisk-l">
+                <line x1="18" y1="92" x2="36" y2="89" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
+                <line x1="16" y1="103" x2="34" y2="102" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
+                <line x1="20" y1="114" x2="36" y2="111" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <g class="whisk-r">
+                <line x1="212" y1="92" x2="194" y2="89" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
+                <line x1="214" y1="103" x2="196" y2="102" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
+                <line x1="210" y1="114" x2="194" y2="111" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round"/>
+            </g>
 
             <polygon points="112,102 122,102 117,110" fill="var(--accent-blue)"/>
 
@@ -548,16 +601,11 @@
         </svg>
     </div>
 
-    <div class="camera-label">KAMERA</div>
+    <div class="camera-label" id="camera-label">KAMERA</div>
     <div id="camera-box" class="camera-box">
         <video id="webcam" autoplay playsinline muted></video>
         <canvas id="frozen-frame"></canvas>
         <div id="roi-guide"></div>
-    </div>
-
-    <div id="manual-shutter-container">
-        <button id="shutter-btn" onclick="takeManualPhoto()"></button>
-        <div class="shutter-label">Zrób manualnie</div>
     </div>
 
     <div id="info-card">
@@ -569,7 +617,7 @@
     </main>
 
     <section id="helper-view" class="view tool-view">
-        <div data-mode="auto" class="wide">
+        <div class="wide">
         <textarea id="helper-input" maxlength="300" aria-label="Czego potrzebujesz?" placeholder="Np. chcę zmienić napięcie z 5V na 3,3 - jakiego rezystora użyć?"></textarea>
         <div class="examples">
             <button onclick="useExample('Chcę zmienić napięcie z 5v na 3,3 jakiego rezystora użyć')">5V → 3,3V</button>
@@ -580,13 +628,17 @@
             <button onclick="useExample('Rezonans 7 MHz')">Rezonans</button>
             <button onclick="useExample('Cewka 10uH mała SMD, układ pobiera 1A')">Cewka: prąd</button>
             <button onclick="useExample('Filtr LC 10 kHz obciążenie 50 om')">Filtr LC</button>
+            <button onclick="useExample('Cewka powietrzna 20 zwojów średnica 10 mm długość 15 mm')">Zwoje: L</button>
+            <button onclick="useExample('Ile zwojów: cewka powietrzna 2uH średnica 8mm drut 0.5mm')">Zwoje: ile?</button>
         </div>
         <button class="close-btn" onclick="runHelper()">Pokaż odpowiedź</button>
-        </div>
-        <div data-mode="manual" class="wide" hidden>
-            <label>Kalkulator<select id="calc-type" onchange="renderForm()"></select></label>
-            <div id="calc-fields"></div>
-            <button class="close-btn" onclick="runForm()">Oblicz</button>
+        <details id="coil-calc" class="coil-box">
+            <summary>🧲 Kalkulator zwojów (cewki powietrzne i toroidy)</summary>
+            <p class="coil-note">Cewki bez obudowy (powietrzne, nawinięte ręcznie) nie mają kodu. W warsztacie liczy się je ze wzoru na zwoje, średnicę i długość, a gotową cewkę sprawdza miernikiem RLC.</p>
+            <label>Co policzyć?<select id="coil-mode" onchange="renderCoilFields()"></select></label>
+            <div id="coil-fields"></div>
+            <button class="close-btn" onclick="runCoil()">Oblicz</button>
+        </details>
         </div>
         <div id="helper-output" class="output wide" aria-live="polite"></div>
     </section>
@@ -655,12 +707,8 @@
             currentMode = mode;
             frameBuffer = [];
             stableSince = 0;
-            if (activeTab === 'scan' && !session) return;
-            if (!isScanning) {
-                resetScanner();
-            } else {
-                setSearchingUI();
-            }
+            if (mode === 'manual' || !isScanning) resetScanner();
+            else setSearchingUI();
         }
 
         async function initApp() {
@@ -680,6 +728,50 @@
                 console.error("Błąd ładowania modelu:", e);
                 document.getElementById('model-status').innerText = 'Błąd wczytywania best.onnx (sprawdź plik)';
             }
+        }
+
+        function setCameraVisible(on) {
+            for (const id of ['camera-box', 'camera-label', 'flashlight-btn']) document.getElementById(id).style.display = on ? '' : 'none';
+        }
+
+        function stopCamera() {
+            turnOffFlashlight();
+            if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+            mediaStream = null;
+            video.srcObject = null;
+        }
+
+        // MANUAL: bez kamery i zdjęć, kolory albo kod wpisuje się ręcznie
+        function enterManualEntry() {
+            isScanning = false;
+            loopId++;
+            ocrJob++;
+            setSearchingUI();
+            frozenCanvas.style.display = 'none';
+            video.style.display = 'none';
+            stopCamera();
+            setCameraVisible(false);
+            capFrame = null;
+            document.getElementById('model-status').innerText = activeTab === 'scan' ? 'Wybierz kolory pasków rezystora' : 'Wpisz kod z elementu';
+            if (activeTab === 'scan') renderManualResistor(); else renderComponentCard();
+        }
+
+        function leaveManualEntry() {
+            setCameraVisible(true);
+            if (!mediaStream) startCamera();
+        }
+
+        function renderManualResistor() {
+            const labels = ['', '', '', ''];
+            document.getElementById('info-content').innerHTML = `
+                <div class="info-row">Wartość: <span id="res-value">—</span></div>
+                <div class="info-row">Tolerancja: <span id="res-tol">—</span></div>
+                <hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">
+                <div class="info-row" style="font-size: 12px;">Wybierz kolory od lewej do prawej: paski 1 → <span id="band-count">4</span>. Rezystor ma od 3 do 6 pasków.</div>
+                <div id="band-editor"></div>
+                <div id="res-note" class="info-row" style="font-size: 12px;">Wybierz kolor każdego paska. Złoty lub srebrny pasek to zwykle tolerancja (ostatni).</div>`;
+            showBandEditor(labels);
+            document.getElementById('info-card').style.display = 'block';
         }
 
         async function startCamera() {
@@ -810,6 +902,7 @@
                             return;
                         }
                         document.getElementById('status-label').innerText = firstSeen ? 'CZYTAM...' : 'SZUKAM...';
+                        setCatReading(!!firstSeen);
                     }
                 } catch (err) {
                     console.error("Błąd detekcji w pętli:", err);
@@ -919,42 +1012,6 @@
         }
 
         // Jedno kliknięcie = zawsze odpowiedź. Analizujemy zatrzymaną klatkę w 3 przybliżeniach.
-        async function takeManualPhoto() {
-            if (activeTab !== 'scan') {   // C i L: jedno kliknięcie = zdjęcie i karta z edycją
-                if (isScanning && video.videoWidth) await handleComponentFound(grabFrame());
-                return;
-            }
-            if (!isScanning || !session || !video.videoWidth) return;
-            const frame = grabFrame();
-            isScanning = false;     // zatrzymuje pętlę podglądu
-            const myId = ++loopId;
-            document.getElementById('status-label').innerText = 'ANALIZUJĘ...';
-
-            while (inferenceBusy) await new Promise(r => setTimeout(r, 30));
-            inferenceBusy = true;
-            let readings = [];
-            try {
-                readings = await analyze(frame, frame.width, frame.height,
-                                         [BODY_ZOOM, BODY_ZOOM * 0.85, BODY_ZOOM * 1.2]);
-            } catch (err) {
-                console.error("Błąd analizy zdjęcia:", err);
-            } finally {
-                inferenceBusy = false;
-            }
-            if (myId !== loopId) return;   // w międzyczasie zmieniono tryb
-
-            if (!readings.length) {
-                isScanning = true;
-                scanLoop(myId);
-                document.getElementById('status-label').innerText = 'BRAK REZYSTORA';
-                return;
-            }
-            const vote = voteBands(readings);
-            let result = vote ? calculateResistor(vote.bands) : null;
-            if (result) result.unsure = vote.agree < 2;
-            await handleResistorFound(result || emptyResult(readings), frame);
-        }
-
         // Gdy nie da się wyliczyć wartości: pokazujemy to, co widać, a resztę wybiera użytkownik
         function emptyResult(readings) {
             const best = [...readings].sort((a, b) => b.length - a.length)[0] || [];
@@ -971,34 +1028,55 @@
             const info = labels.map(l => COLOR_VALUES[l]);
             if (info.slice(0, digits).some(v => v?.digit === undefined)) return null;
             const mult = info[digits]?.mult;
-            const tol = info[digits + 1]?.tol;
+            const tol = labels.length === 3 ? 20 : info[digits + 1]?.tol;
             if (mult === undefined || tol === undefined) return null;
             const base = info.slice(0, digits).reduce((acc, v) => acc * 10 + v.digit, 0);
             return { resistance: formatOhms(base * mult), tolerance: `±${tol}%` };
         }
 
+        const MIN_BANDS = 3, MAX_BANDS = 6;
+
+        function updateBandResult(labels) {
+            const r = computeFromLabels(labels);
+            document.getElementById('res-value').innerText = r ? r.resistance : '—';
+            document.getElementById('res-tol').innerText = r ? r.tolerance : '—';
+            document.getElementById('res-note').innerText = r ? 'Wartość z kolorów poprawionych ręcznie.' : 'Wybierz kolory wszystkich pasków.';
+            const count = document.getElementById('band-count');
+            if (count) count.innerText = labels.length;
+        }
+
+        // labels to tablica kolorów pasków; przyciski ✕ i ＋ zmieniają liczbę pasków (gdy odczytano za mało albo za dużo)
         function showBandEditor(labels) {
             const box = document.getElementById('band-editor');
             box.innerHTML = '';
+            const change = fn => { fn(); showBandEditor(labels); updateBandResult(labels); };
+            const mk = (text, cls, title, onclick, disabled) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = cls; b.textContent = text; b.title = title; b.setAttribute('aria-label', title);
+                b.disabled = !!disabled; b.onclick = onclick;
+                return b;
+            };
+            const tools = document.createElement('div');
+            tools.className = 'band-tools';
+            const hint = document.createElement('span');
+            hint.textContent = 'Za mało pasków? Dotknij ＋ (wstawia pusty pasek po danym). Za dużo? Dotknij ✕ przy zbędnym.';
+            tools.append(mk('＋ pasek na początku', 'mini-btn', 'Dodaj pasek na początku', () => change(() => labels.unshift('')), labels.length >= MAX_BANDS), hint);
+            box.appendChild(tools);
             labels.forEach((label, i) => {
                 const select = document.createElement('select');
                 select.setAttribute('aria-label', `Pasek ${i + 1}`);
                 select.add(new Option('? wybierz', ''));
                 Object.keys(COLOR_VALUES).forEach(c => select.add(new Option(c, c)));
                 select.value = label;
-                select.onchange = () => {
-                    labels[i] = select.value;
-                    const r = computeFromLabels(labels);
-                    document.getElementById('res-value').innerText = r ? r.resistance : '—';
-                    document.getElementById('res-tol').innerText = r ? r.tolerance : '—';
-                    document.getElementById('res-note').innerText = r ? 'Wartość z kolorów poprawionych ręcznie.' : 'Wybierz poprawne kolory.';
-                };
-                const slot = document.createElement('label');
+                select.onchange = () => { labels[i] = select.value; updateBandResult(labels); };
+                const slot = document.createElement('div');
                 slot.className = 'band-slot';
                 const number = document.createElement('span');
                 number.className = 'band-number';
                 number.textContent = i + 1;
-                slot.append(number, select);
+                slot.append(number, select,
+                    mk('✕', 'band-btn del', `Usuń pasek ${i + 1}`, () => change(() => labels.splice(i, 1)), labels.length <= MIN_BANDS),
+                    mk('＋', 'band-btn', `Wstaw pasek po pasku ${i + 1}`, () => change(() => labels.splice(i + 1, 0, '')), labels.length >= MAX_BANDS));
                 box.appendChild(slot);
             });
         }
@@ -1111,10 +1189,10 @@
 
             document.getElementById('reset-btn').style.display = 'block';
             document.getElementById('camera-box').classList.add('found');
-            document.getElementById('manual-shutter-container').style.display = 'none';
 
             const cat = document.getElementById('cat-wrapper');
             cat.classList.remove('searching');
+            cat.classList.remove('reading');
             cat.classList.add('found');
 
             document.getElementById('eyebrows-searching').style.display = 'none';
@@ -1143,7 +1221,7 @@
             if (result.resistance) html += `<div class="info-row">Pewność modelu: <span>${result.confidence}%</span></div>`;
             html += `<hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">`;
             const side = result.reversed ? 'od PRAWEJ do lewej' : 'od LEWEJ do prawej';
-            html += `<div class="info-row" style="font-size: 12px;">Kolejność pasków 1 → ${result.labels.length}: na zdjęciu czytaj <span>${side}</span>.</div>`;
+            html += `<div class="info-row" style="font-size: 12px;">Kolejność pasków 1 → <span id="band-count">${result.labels.length}</span>: na zdjęciu czytaj <span>${side}</span>.</div>`;
             html += `<div id="band-editor"></div>`;
             html += `<div id="res-note" class="info-row" style="font-size: 12px;">${note}</div>`;
             if (result.ambiguous) {
@@ -1158,6 +1236,8 @@
         function resetScanner() {
             if (!SCAN_TABS.includes(activeTab)) return;
             ocrJob++;
+            if (currentMode === 'manual') { enterManualEntry(); return; }
+            leaveManualEntry();
             frozenCanvas.style.display = 'none';
             video.style.display = 'block';
             document.getElementById('info-card').style.display = 'none';
@@ -1170,11 +1250,16 @@
                 pvPrev = null;
                 stableSince = 0;
                 scanStart = Date.now();
-                previewLoop(++loopId);
+                liveReadLoop(++loopId);
             }
         }
 
+        function setCatReading(on) {
+            document.getElementById('cat-wrapper').classList.toggle('reading', !!on);
+        }
+
         function setSearchingUI() {
+            setCatReading(false);
             frameBuffer = [];
             firstSeen = 0;
             const statusLabel = document.getElementById('status-label');
@@ -1183,12 +1268,6 @@
 
             document.getElementById('reset-btn').style.display = 'none';
             document.getElementById('camera-box').classList.remove('found');
-
-            if (currentMode === 'manual') {
-                document.getElementById('manual-shutter-container').style.display = 'flex';
-            } else {
-                document.getElementById('manual-shutter-container').style.display = 'none';
-            }
 
             const cat = document.getElementById('cat-wrapper');
             cat.classList.remove('found');
@@ -1267,20 +1346,23 @@
         }
 
         function setMode(mode) {
-            // R, C i L dzielą ten sam tryb (kamera jest ta sama); asystent ma własny
-            (SCAN_TABS.includes(activeTab) ? SCAN_TABS : [activeTab]).forEach(t => { tabModes[t] = mode; });
+            if (!SCAN_TABS.includes(activeTab)) return;   // w Asystencie jest tylko AUTO
+            SCAN_TABS.forEach(t => { tabModes[t] = mode; });   // R, C i L mają wspólny tryb
             applyMode();
-            if (SCAN_TABS.includes(activeTab)) setScanMode(mode);
+            setScanMode(mode);
         }
 
-        // Każda zakładka pamięta własny tryb
         function applyMode() {
-            const mode = tabModes[activeTab];
+            const helper = activeTab === 'helper';
+            const mode = helper ? 'auto' : tabModes[activeTab];
             document.getElementById('btn-auto').classList.toggle('active', mode === 'auto');
             document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
-            if (activeTab !== 'helper') return;
-            document.querySelectorAll('#helper-view [data-mode]').forEach(el => el.hidden = el.dataset.mode !== mode);
-            document.getElementById('helper-output').innerHTML = '';
+            document.getElementById('mode-bar').classList.toggle('disabled', helper);
+            document.getElementById('mode-bar').setAttribute('aria-disabled', helper);
+            const note = document.getElementById('mode-note');
+            note.hidden = !helper;
+            note.textContent = helper ? 'W Asystencie wystarczy wpisać prośbę. Tryb jest tylko AUTO.' : '';
+            if (helper) document.getElementById('helper-output').innerHTML = '';
         }
 
         function sendToHelper(text) {
@@ -1296,28 +1378,34 @@
             scan: `<h3>R - rezystory</h3>
                 <p>Rezystor (opornik) to mały walec z kolorowymi paskami. Kolory dają wartość w omach.</p>
                 <p><b>AUTO:</b> trzymaj rezystor w żółtej ramce. Aplikacja sama zrobi pomiar. Po kilku sekundach pokaże wynik, propozycję albo pola do uzupełnienia.</p>
-                <p><b>MANUAL:</b> ustaw rezystor i naciśnij zielony przycisk raz. Poczekaj na analizę.</p>
+                <p><b>MANUAL:</b> bez kamery i zdjęć. Wybierasz z list kolory kolejnych pasków, a aplikacja liczy wartość.</p>
+                <h4>Poprawianie pasków</h4>
+                <ul><li>Błędny kolor zmień na liście. Numer przy liście to kolejność paska.</li>
+                <li><b>Za mało pasków?</b> Dotknij <b>＋</b> pod paskiem, po którym brakuje następnego (albo „＋ pasek na początku”). Pojawi się pusty pasek do wybrania.</li>
+                <li><b>Za dużo pasków?</b> Dotknij <b>✕</b> przy zbędnym pasku. Rezystor ma od 3 do 6 pasków.</li></ul>
                 <h4>Jak uzyskać dokładny odczyt?</h4>
                 <ul><li>Rezystor poziomo, na jasnym matowym tle.</li><li>Jasne, rozproszone światło. Latarka może robić odblaski na lakierze.</li>
                 <li>Paski muszą być ostre. Nie przysuwaj telefonu tak blisko, że obraz się rozmywa. Poczekaj chwilę na ostrość.</li>
-                <li>Zawsze porównaj kolory z rezystorem. Numery pokazują kolejność; błędny kolor popraw dotknięciem.</li>
-                <li>Skaner nie rozpoznaje srebrnego paska ani rezystorów 3-paskowych. W razie wątpliwości zmierz miernikiem.</li></ul>`,
+                <li>Zawsze porównaj kolory z rezystorem.</li>
+                <li>Skaner nie rozpoznaje srebrnego paska ani rezystorów 3-paskowych (w MANUAL możesz je wpisać). W razie wątpliwości zmierz miernikiem.</li></ul>`,
             c: `<h3>C - kondensatory</h3>
-                <p><b>Ceramiczny</b> to mała żółta, brązowa lub niebieska kropla albo kostka z kodem, np. <b>104</b>. <b>Elektrolityczny</b> to walec z paskiem oraz napisem w µF i V.</p>
-                <p><b>AUTO:</b> ustaw element w żółtej ramce i trzymaj telefon nieruchomo. Aplikacja sama zrobi zdjęcie i odczyta napis. <b>MANUAL:</b> naciśnij zielony przycisk, a aplikacja odczyta napis ze zdjęcia.</p>
-                <p>🤖 Po zdjęciu aplikacja <b>sama próbuje odczytać napis</b> (OCR) i podaje wynik. Odczyt bywa błędny, zwłaszcza przy drobnym, błyszczącym lub wytłoczonym druku, więc <b>zawsze porównaj z elementem</b>. Kod możesz poprawić w polu albo wybrać z list. Przycisk „Czytaj z widocznego fragmentu” czyta to, co jest powiększone na karcie.</p><p>Pierwszy odczyt pobiera bibliotekę (kilka-kilkanaście MB), więc potrzebny jest internet. Później działa szybciej.</p>
+                <p>Ta zakładka czyta <b>tylko kondensatory z kodem lub napisem</b>: ceramiczne i foliowe (np. <b>104K</b>, <b>2A104J</b>) oraz elektrolityczne (np. <b>100uF 25V</b>). Kondensatory bez żadnych oznaczeń trzeba zmierzyć miernikiem.</p>
+                <p><b>AUTO:</b> skieruj aparat na napis z odległości ok. 10-15 cm i trzymaj nieruchomo. Aplikacja czyta napis na żywo i sama zatrzymuje obraz, gdy odczyt jest pewny. Po ok. 25 s bez odczytu robi zdjęcie, a Ty poprawiasz kod.</p>
+                <p><b>MANUAL:</b> bez kamery. Wpisujesz kod albo wybierasz cyfry z list.</p>
+                <p>🤖 Odczyt bywa błędny przy drobnym, błyszczącym lub wytłoczonym druku, więc <b>zawsze porównaj z elementem</b>. Przycisk „Czytaj z widocznego fragmentu” czyta tylko powiększony kawałek zdjęcia.</p>
                 <h4>Jak ustawić element, żeby napis był czytelny?</h4>
-                <ul><li>Napis skieruj do kamery i wypełnij nim ramkę. Telefon trzymaj w takiej odległości, żeby obraz był ostry.</li>
+                <ul><li>Napis skieruj do kamery i wypełnij nim ramkę. Poczekaj chwilę na ostrość.</li>
                 <li>Światło rozproszone z boku. Błyszcząca obudowa potrafi dać odblask, który zakrywa cyfry: zmień kąt.</li>
-                <li>Jednolite, matowe tło. Telefon oprzyj o coś, bo drżenie rozmywa małe litery.</li></ul>
+                <li>Jednolite, matowe tło. Telefon oprzyj o coś, bo drżenie rozmywa małe litery. Nie fotografuj ekranu (siatka pikseli psuje odczyt).</li></ul>
                 <h4>Przykłady zapisów</h4>
                 <ul><li><b>104K</b> = 100 nF, ±10%; <b>22</b> = 22 pF; <b>4n7</b> = 4,7 nF</li>
                 <li><b>2A104J</b> = 100 nF, 100 V, ±5%</li><li><b>100uF 25V</b> = elektrolit; pasek zwykle oznacza minus</li></ul>
                 <p>Przed dotknięciem elementów upewnij się, że układ jest odłączony, a kondensator rozładowany.</p>`,
             l: `<h3>L - cewki (dławiki)</h3>
-                <p>Cewka to zwinięty drut, często w kolorowej lub czarnej obudowie z kodem, np. <b>101</b> albo <b>4R7</b>.</p>
-                <p><b>AUTO:</b> ustaw cewkę w żółtej ramce i trzymaj telefon nieruchomo. Aplikacja sama zrobi zdjęcie i odczyta napis. <b>MANUAL:</b> naciśnij zielony przycisk, a aplikacja odczyta napis ze zdjęcia.</p>
-                <p>🤖 Po zdjęciu aplikacja <b>sama próbuje odczytać kod</b> (OCR). Odczyt bywa błędny, więc <b>zawsze porównaj z elementem</b> i popraw w polu. Przycisk „Czytaj z widocznego fragmentu” czyta to, co jest powiększone na karcie. Pierwszy odczyt pobiera bibliotekę, więc potrzebny jest internet.</p>
+                <p>Ta zakładka czyta <b>tylko cewki z kodem</b>: SMD (np. <b>101</b>, <b>4R7</b>) i osiowe z drukowanym kodem lub napisem. Cewek z kolorowymi paskami ani <b>cewek powietrznych bez obudowy</b> nie czyta (te nie mają kodu: użyj <b>kalkulatora zwojów w Asystencie</b> albo miernika RLC).</p>
+                <p><b>AUTO:</b> skieruj aparat na kod z odległości ok. 10-15 cm i trzymaj nieruchomo. Aplikacja czyta napis na żywo i sama zatrzymuje obraz, gdy odczyt jest pewny. Po ok. 25 s bez odczytu robi zdjęcie, a Ty poprawiasz kod.</p>
+                <p><b>MANUAL:</b> bez kamery. Wpisujesz kod albo wybierasz cyfry z list.</p>
+                <p>🤖 Odczyt bywa błędny, więc <b>zawsze porównaj z elementem</b> i popraw w polu.</p>
                 <h4>Jak ustawić element, żeby napis był czytelny?</h4>
                 <ul><li>Napis skieruj do kamery i wypełnij nim ramkę. Poczekaj chwilę na ostrość.</li>
                 <li>Światło rozproszone z boku, bez odblasku na obudowie. Ciemne obudowy wymagają więcej światła.</li>
@@ -1325,9 +1413,9 @@
                 <h4>Przykłady zapisów</h4>
                 <ul><li><b>101</b> = 100 µH (10 · 10<sup>1</sup>); <b>221</b> = 220 µH; <b>100</b> = 10 µH</li>
                 <li><b>4R7</b> = 4,7 µH; <b>R47</b> = 0,47 µH; <b>10uH</b></li></ul>
-                <p>Kod trzycyfrowy to zwykle µH, ale potwierdź w karcie katalogowej. Cewek z kolorowymi paskami ta zakładka nie obsługuje. Kod <b>nie mówi, jaki prąd</b> wytrzyma cewka. Po odczytaniu możesz to oszacować w Asystencie.</p>`,
+                <p>Kod trzycyfrowy to zwykle µH, ale potwierdź w karcie katalogowej. Kod <b>nie mówi, jaki prąd</b> wytrzyma cewka. Po odczycie dotknij „Policz w Asystencie”.</p>`,
             helper: `<h3>Asystent - jak używać?</h3>
-                <p><b>AUTO:</b> napisz prośbę zwykłym zdaniem. <b>MANUAL:</b> wybierz kalkulator i wypełnij pola.</p>
+                <p>Napisz prośbę zwykłym zdaniem i naciśnij „Pokaż odpowiedź”. W Asystencie nie ma trybu MANUAL, więc przełącznik jest przyciemniony.</p>
                 <p>To nie jest czat AI: asystent rozpoznaje słowa kluczowe i liczby z jednostkami, więc liczy jedną rzecz naraz. Pisz np. 10k, 100nF, 4.7uH, 1 kHz, 5V, 200mA. Przecinek dziesiętny też działa.</p>
                 <h4>Co potrafi i jak o to zapytać</h4>
                 <ul><li><b>Zmiana napięcia (dzielnik z szeregu E24):</b> „chcę zmienić napięcie z 5V na 3,3V jakiego rezystora użyć”. Wzór: Uwy = Uwe * R2 / (R1 + R2).</li>
@@ -1337,12 +1425,14 @@
                 <li><b>Stała czasowa i ładowanie:</b> „stała czasowa 10k i 100uF”. Wzór: t = R * C.</li>
                 <li><b>Odsprzęganie zasilania:</b> „kondensatory dla ESP32” (też STM32, Arduino), np. 100 nF ceramiczny + elektrolit.</li>
                 <li><b>Rezonans LC:</b> „rezonans 7 MHz” albo „rezonans cewka 10uH i 100nF”. Wzór: f = 1 / (2 * pi * pierwiastek(L * C)).</li>
-                <li><b>Prąd cewki (nasycenie):</b> „cewka 10uH mała SMD, układ pobiera 1A” (szacunek z rozmiaru) albo „cewka wytrzymuje 200mA, układ pobiera 1A” (gdy znasz limit z karty).</li></ul>
+                <li><b>Prąd cewki (nasycenie):</b> „cewka 10uH mała SMD, układ pobiera 1A” (szacunek z rozmiaru) albo „cewka wytrzymuje 200mA, układ pobiera 1A” (gdy znasz limit z karty).</li>
+                <li><b>Kalkulator zwojów:</b> cewki powietrzne i toroidy nie mają kodu. Rozwiń „🧲 Kalkulator zwojów” albo napisz „cewka powietrzna 20 zwojów średnica 10 mm długość 15 mm”, „ile zwojów: cewka powietrzna 2uH średnica 8mm drut 0.5mm”, „toroid 20 zwojów AL 4.9”. Wzór: L [µH] = n^2 * d^2 / (457,2 * d + 1016 * l), d i l w mm.</li></ul>
                 <h4>Wyjaśnienia</h4>
                 <ul><li><b>fc</b> to częstotliwość graniczna filtru. Sygnał nie znika tam nagle, tylko jest osłabiony o ok. 3 dB.</li>
                 <li><b>t = R * C</b> to stała czasowa: po czasie t kondensator ma ok. 63% napięcia, po 5 * t ponad 99%.</li>
                 <li><b>Odsprzęganie:</b> mały kondensator przy pinie dostarcza energię przy nagłych skokach poboru prądu.</li>
                 <li><b>Nasycenie:</b> przy zbyt dużym prądzie cewka traci indukcyjność. Szacunek z rozmiaru jest tylko orientacyjny (może się mylić o połowę), a ostateczny wybór zrób według karty katalogowej.</li>
+                <li><b>Zwoje:</b> wzór Wheelera daje wynik z dokładnością kilku procent dla cewki jednowarstwowej. Gotową cewkę zmierz miernikiem RLC.</li>
                 <li>Wyniki są teoretyczne. Zmierz układ. Tylko niskie napięcia stałe, nigdy 230 V.</li></ul>`
         };
 
@@ -1408,8 +1498,6 @@
         // =============== C i L: WYKRYCIE KADRU, ZDJĘCIE I KARTA Z EDYCJĄ ===============
         const PV_W = 128, PV_H = 96;
         const STABLE_DIFF = 5;       // średnia zmiana jasności między klatkami (0-255) uznawana za bezruch
-        const PRESENT_MS = 700;      // tyle bezruchu przy wykrytym elemencie wystarcza do zdjęcia
-        const FALLBACK_MS = 2500;    // tyle bezruchu bez wykrytego elementu też robi zdjęcie (potem edytujesz)
         const MIN_BRIGHTNESS = 25;   // ciemniej niż to: nie robimy zdjęcia
         const pvCanvas = document.createElement('canvas');
         pvCanvas.width = PV_W;
@@ -1457,50 +1545,101 @@
             return { diff, brightness: sum / g.length, present: inner > 4 && inner > 1.8 * outer };
         }
 
-        async function previewLoop(myId) {
-            if (!isScanning || myId !== loopId) return;
+        // AUTO w zakładkach C i L: aparat czyta napis na żywo, aż odczyt się powtórzy albo będzie pewny
+        const LIVE_PLANS = [
+            { zoom: 1.6, rot: 0 }, { zoom: 1.0, rot: 0 }, { zoom: 1.6, rot: 90 }, { zoom: 1.6, rot: 270 }, { zoom: 2.4, rot: 0 },
+            { zoom: 1.6, rot: -35 }, { zoom: 1.6, rot: 35 }, { zoom: 1.0, rot: 90 }, { zoom: 1.0, rot: 270 }, { zoom: 1.6, rot: 180 }
+        ];
+        const LIVE_GIVE_UP_MS = 25000;   // potem robimy zdjęcie i zostawiamy poprawianie użytkownikowi
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-            if (video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth) {
-                const a = analyzePreview();
+        async function liveReadLoop(myId) {
+            const votes = {};
+            let started = 0;   // odliczanie zaczyna się dopiero, gdy odczyt jest gotowy (pierwsze pobranie może trwać)
+            let step = 0, busy = false, failedAt = 0;
+            const alive = () => isScanning && myId === loopId && currentMode === 'auto';
+
+            const tick = async () => {
+                if (!alive()) return;
                 const hint = document.getElementById('model-status');
-                const dark = a.brightness < MIN_BRIGHTNESS;
-                const stable = a.diff < STABLE_DIFF;
-                if (stable && !stableSince) stableSince = Date.now();
-                if (!stable) stableSince = 0;
-                const held = stableSince ? Date.now() - stableSince : 0;
+                let next = 100;
+                if (video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth && !busy) {
+                    const a = analyzePreview();
+                    const dark = a.brightness < MIN_BRIGHTNESS;
+                    const stable = a.diff < STABLE_DIFF;
+                    if (stable && !stableSince) stableSince = Date.now();
+                    if (!stable) stableSince = 0;
+                    const label = activeTab === 'l' ? 'cewki' : 'kondensatora';
+                    if (Date.now() - failedAt > 5000) hint.innerText = dark ? 'Za ciemno - dodaj światło'
+                        : !stable ? 'Trzymaj telefon nieruchomo...'
+                        : `Czytam napis ${label}. Zbliż aparat do kodu (ok. 10-15 cm), napis w ramce.`;
+                    document.getElementById('status-label').innerText = stable && !dark ? 'CZYTAM...' : 'SZUKAM...';
 
-                if (currentMode === 'auto') {
-                    hint.innerText = dark ? 'Za ciemno - dodaj światło'
-                        : !stable ? (Date.now() - scanStart > 8000 ? 'Nie mogę złapać kadru: oprzyj telefon albo użyj MANUAL' : 'Trzymaj telefon nieruchomo...')
-                        : a.present ? 'Element w ramce - trzymam kadr' : 'Ustaw element w żółtej ramce';
-                    document.getElementById('status-label').innerText = held ? 'ŁAPIĘ...' : 'SZUKAM...';
-                    if (!dark && ((a.present && held >= PRESENT_MS) || held >= FALLBACK_MS)) {
-                        await handleComponentFound(grabFrame());
+                    if (started && Date.now() - started > LIVE_GIVE_UP_MS) {
+                        await handleComponentFound(grabFrame(), null);
                         return;
                     }
-                } else {
-                    hint.innerText = dark ? 'Za ciemno - dodaj światło' : 'Ustaw element w ramce i naciśnij zielony przycisk';
+                    if (!dark && stableSince && Date.now() - stableSince > 250 && Date.now() - failedAt > 5000) {
+                        busy = true;
+                        setCatReading(true);
+                        try {
+                            const worker = await ensureOcr();
+                            if (!started) started = Date.now();
+                            const frame = grabFrame();
+                            const round = Math.floor(step / LIVE_PLANS.length);
+                            const plan = LIVE_PLANS[step % LIVE_PLANS.length];
+                            step++;
+                            const crop = cropCanvas(0.5, 0.5, plan.zoom, 640, 640, frame);
+                            const { data } = await worker.recognize(prepareForOcr(crop, plan.rot, false, round % 2 === 1));
+                            if (!alive()) return;
+                            const parsed = parseOcr(data.text || '', activeTab, data.words);
+                            if (parsed) {
+                                votes[parsed.code] = (votes[parsed.code] || 0) + 1;
+                                if (parsed.score >= 4.5 || votes[parsed.code] >= 2) {
+                                    parsed.raw = (data.text || '').trim().replace(/\s+/g, ' ');
+                                    await handleComponentFound(frame, parsed);
+                                    return;
+                                }
+                            }
+                        } catch (err) {
+                            console.error('OCR:', err);
+                            failedAt = Date.now();
+                            hint.innerText = '⚠️ Nie mogę uruchomić odczytu (potrzebny internet przy pierwszym użyciu). Spróbuję ponownie; możesz też użyć MANUAL.';
+                        } finally {
+                            busy = false;
+                            if (alive()) setCatReading(false);
+                        }
+                    }
                 }
-            }
-            setTimeout(() => requestAnimationFrame(() => previewLoop(myId)), 100);
+                setTimeout(tick, next);
+            };
+            tick();
         }
 
         let compType = 'ceramic';     // tylko dla zakładki C: ceramic | electrolytic
         let capFrame = null;
         let capView = { cx: 0.5, cy: 0.5, zoom: 2.5 };
 
-        async function handleComponentFound(frame) {
+        // preset: wynik odczytu na żywo; null = nie udało się odczytać (zdjęcie do ręcznego poprawienia)
+        async function handleComponentFound(frame, preset) {
             isScanning = false;
             loopId++;
             stableSince = 0;
             pvPrev = null;
-            await freezeUI(frame, 'MAM!!!');
-            document.getElementById('model-status').innerText = 'Zdjęcie zrobione - przepisz kod z powiększenia';
+            await freezeUI(frame, preset ? 'MAM!!!' : 'POPRAW');
             capFrame = frame;
             capView = { cx: 0.5, cy: 0.5, zoom: 2.5 };
             ocrStatusText = '';
+            if (preset && activeTab === 'c') compType = preset.type;
+            document.getElementById('model-status').innerText = preset ? 'Odczytano z kamery' : 'Nie widzę kodu - przybliż napis suwakiem albo wpisz kod';
             renderComponentCard();
-            autoRead();
+            if (preset) {
+                setCompCode(preset.code);
+                const confidence = preset.score >= 4 ? 'wysoka' : preset.score >= 3 ? 'średnia' : 'niska';
+                setOcrStatus(`🤖 Odczytano automatycznie: <b>${preset.code}</b>. Pewność: ${confidence}. <b>Porównaj z napisem na elemencie</b> i popraw, jeśli trzeba.`);
+            } else {
+                setOcrStatus('⚠️ Nie udało się odczytać kodu. Ta zakładka czyta tylko elementy z kodem lub napisem. Przybliż napis suwakiem i naciśnij „Czytaj z widocznego fragmentu”, albo wpisz kod.');
+            }
         }
 
         const compKindType = () => activeTab === 'l' ? 'inductor' : compType;
@@ -1535,13 +1674,15 @@
                         <option value="ceramic"${type === 'ceramic' ? ' selected' : ''}>Ceramiczny / foliowy (kod)</option>
                         <option value="electrolytic"${type === 'electrolytic' ? ' selected' : ''}>Elektrolityczny (napis µF i V)</option>
                     </select></label>` : '';
-            document.getElementById('info-content').innerHTML = `
+            const photo = capFrame ? `
                 <canvas id="cap-preview" width="640" height="320" aria-label="Powiększony fragment zdjęcia"></canvas>
                 <label class="cap-label">Powiększenie <input type="range" id="cap-zoom" min="1" max="6" step="0.1" value="${capView.zoom}"></label>
                 <div class="info-row" style="font-size: 12px; color: var(--text-muted);">Przeciągnij palcem po obrazie, by go przesunąć.</div>
                 <button class="mini-btn" onclick="rereadFromView()">🔍 Czytaj z widocznego fragmentu</button>
                 <div id="ocr-status" class="info-row" style="font-size: 13px;" aria-live="polite">${ocrStatusText}</div>
-                <hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">
+                <hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">` : '';
+            document.getElementById('info-content').innerHTML = `
+                ${photo}
                 ${typeSelect}
                 <label class="cap-label">Kod z elementu
                     <input type="text" id="comp-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"
@@ -1550,7 +1691,7 @@
                 <details><summary>Wybierz z list zamiast pisać</summary><div class="fields">${compFieldsHtml(type)}</div></details>
                 <div id="comp-result" aria-live="polite"></div>`;
             document.getElementById('info-card').style.display = 'block';
-            bindPreview();
+            if (capFrame) bindPreview();
             updateCompResult();
         }
 
@@ -1692,13 +1833,13 @@
         }
 
         // Wycina fragment zapisanego zdjęcia (ten sam układ co podgląd w karcie)
-        function cropCanvas(cx, cy, zoom, outW, outH) {
+        function cropCanvas(cx, cy, zoom, outW, outH, frame = capFrame) {
             const c = document.createElement('canvas');
             c.width = outW;
             c.height = outH;
-            const w = capFrame.width, h = capFrame.height;
+            const w = frame.width, h = frame.height;
             const sw = Math.min(w, h) * ROI_FRACTION / zoom, sh = sw * outH / outW;
-            c.getContext('2d').drawImage(capFrame, w * cx - sw / 2, h * cy - sh / 2, sw, sh, 0, 0, outW, outH);
+            c.getContext('2d').drawImage(frame, w * cx - sw / 2, h * cy - sh / 2, sw, sh, 0, 0, outW, outH);
             return c;
         }
 
@@ -1772,11 +1913,20 @@
         // Napis to mniejszość pikseli w środku kadru: jeśli jest jaśniejszy od reszty, odwracamy obraz.
         // flip = odwrotna polaryzacja (druga próba), binarize = czerń-biel.
         function prepareForOcr(src, rot, binarize, flip) {
-            const swap = rot === 90 || rot === 270;
+            const rad = rot * Math.PI / 180, ca = Math.abs(Math.cos(rad)), sa = Math.abs(Math.sin(rad));
             const c = document.createElement('canvas');
-            c.width = swap ? src.height : src.width;
-            c.height = swap ? src.width : src.height;
+            c.width = Math.round(src.width * ca + src.height * sa);
+            c.height = Math.round(src.width * sa + src.height * ca);
             const ctx = c.getContext('2d', { willReadFrequently: true });
+            if (rot % 90 !== 0) {   // rogi po skośnym obrocie wypełniamy średnim kolorem zdjęcia
+                const one = document.createElement('canvas');
+                one.width = one.height = 1;
+                const o = one.getContext('2d');
+                o.drawImage(src, 0, 0, 1, 1);
+                const px = o.getImageData(0, 0, 1, 1).data;
+                ctx.fillStyle = `rgb(${px[0]},${px[1]},${px[2]})`;
+                ctx.fillRect(0, 0, c.width, c.height);
+            }
             ctx.translate(c.width / 2, c.height / 2);
             ctx.rotate(rot * Math.PI / 180);
             ctx.drawImage(src, -src.width / 2, -src.height / 2);
@@ -1831,51 +1981,69 @@
         const STD_VOLTS = [4, 6.3, 10, 16, 25, 35, 50, 63, 80, 100, 160, 200, 250, 350, 400, 450];
         const STD_CAPS = [1, 2.2, 3.3, 4.7, 10, 22, 33, 47, 100, 220, 330, 470, 1000, 2200, 3300, 4700, 10000];
 
-        // Zwraca { code, type, score, volt } albo null. score: 4+ pewny, 3 dobry, 1-2 słaby
-        function parseOcr(text, kind) {
+        const realDigits = t => (t.match(/\d/g) || []).length;
+
+        // Zwraca { code, type, score, volt, conf } albo null. score: 4+ pewny, 3 dobry, 1-2 słaby.
+        // words (opcjonalnie): słowa z pewnością Tesseracta, żeby odrzucać przypadkowy szum
+        function parseOcr(text, kind, words) {
             const up = text.replace(/[\u00B5\u03BC\u039C]/g, 'u').toUpperCase();   // µ -> U (przed zamianą na wielkie litery)
             const voltMatch = up.match(/(\d{1,3}(?:[.,]\d)?)\s*(?:WV|VDC|V)\b/);
             const volt = voltMatch ? Number(voltMatch[1].replace(',', '.')) : null;
 
             if (kind === 'c') {   // elektrolit: pojemność z jednostką µF i napięcie
-                const upD = up.replace(/[OQDILSBZG\d.,]+(?=\s*[UHL]?F\b)/g, digitize);
+                const upD = up.replace(/[OQDILSBZG\d.,]+(?=\s*[UHL]?F\b)/g, m => realDigits(m) >= 1 ? digitize(m) : m);
                 const cap = upD.match(/(\d+(?:[.,]\d+)?)\s*([UHLP])?\s*F\b/);   // OCR często czyta µ jako p
                 if (cap) {
                     const value = Number(cap[1].replace(',', '.'));
                     const typical = STD_CAPS.includes(value) && volt !== null && STD_VOLTS.includes(volt);
                     if (value > 0 && ((cap[2] && cap[2] !== 'P') || typical)) {
                         const known = volt === null || STD_VOLTS.includes(volt);
-                        return { type: 'electrolytic', code: `${value}uF` + (volt ? ` ${volt}V` : ''), score: (volt ? 4 : 2.5) + (known ? 0.5 : 0), volt };
+                        return { type: 'electrolytic', code: `${value}uF` + (volt ? ` ${volt}V` : ''), score: (volt ? 4 : 2.5) + (known ? 0.5 : 0), volt, conf: null };
                     }
                 }
             }
 
+            const confOf = tok => {   // pewność (0-100) słowa w odczycie albo null, gdy brak danych
+                if (!words || !words.length) return null;
+                let best = null;
+                for (const w of words) {
+                    const t = (w.text || '').toUpperCase().replace(/[^A-Z0-9.]/g, '');
+                    if (t && (t === tok || (t.length >= 3 && (t.includes(tok) || tok.includes(t))))) best = Math.max(best === null ? 0 : best, w.confidence || 0);
+                }
+                return best;
+            };
             const tokens = up.split(/[\n ]+/).map(t => t.replace(/(\d)[)\]}]$/, '$1J').replace(/[^A-Z0-9.,]/g, '').replace(',', '.')).filter(Boolean);   // ")" na końcu to zwykle litera J
             const tolLetters = kind === 'l' ? 'FGJKM' : 'BCDFGJKMZ';
+            const tolRe = kind === 'l' ? '[FGJKM]' : '[BCDFGJKMZ]';
             let best = null;
             tokens.forEach((token, idx) => {
                 if (/^\d{1,3}(\.\d)?V$/.test(token)) return;   // np. "250V" to napięcie
                 if (tokens[idx + 1] === 'V' || (volt !== null && Number(token) === volt && tokens[idx + 1] === undefined)) return;   // to napięcie, nie kod
+                const conf = confOf(token);
+                if (conf !== null && conf < 45) return;   // Tesseract sam nie wierzy w to słowo
                 const last = token.slice(-1);
-                const variants = [...new Set([token, digitize(token),
-                    tolLetters.includes(last) ? digitize(token.slice(0, -1)) + last : token])];
-                for (const v of variants) {
+                // litery zamieniamy na cyfry tylko w słowie, które już ma co najmniej 2 prawdziwe cyfry (inaczej "iil" stałoby się "111")
+                const variants = [token];
+                if (realDigits(token) >= 2) variants.push(digitize(token));
+                if (tolLetters.includes(last) && realDigits(token.slice(0, -1)) >= 2) variants.push(digitize(token.slice(0, -1)) + last);
+                for (const v of new Set(variants)) {
                     let score = 0, ok = false;
                     if (kind === 'c') {
                         const r = decodeCeramic(v);
                         ok = !!r;
-                        if (/^[0-2][A-Z]\d{3}[BCDFGJKMZ]?$/.test(v)) score = 4.5;
-                        else if (/^\d{3}[BCDFGJKMZ]?$/.test(v)) score = 3 + (/[A-Z]$/.test(v) ? 1 : 0);
-                        else if (/^\d+[PNU]\d+$/.test(v) || /^\d*R\d+$/.test(v)) score = 3;
-                        else if (/^\d{2}$/.test(v)) score = 1.5;   // np. "22" = 22 pF; pojedyncza cyfra to szum
+                        if (new RegExp(`^[0-2][A-Z]\\d{3}${tolRe}?$`).test(v)) score = 4.5;
+                        else if (new RegExp(`^\\d{3}${tolRe}?$`).test(v)) score = 3 + (/[A-Z]$/.test(v) ? 1 : 0);
+                        else if (/^\d+[PNU]\d+$/.test(v) || /^(\d{1,2}R\d|R\d{2})$/.test(v)) score = 3;
+                        else if (/^\d{2}$/.test(v) && (conf === null || conf >= 80)) score = 1.5;   // np. "22" = 22 pF; pojedyncza cyfra to szum
                         if (r && volt && Number(v) === volt) ok = false;
                     } else {
                         ok = !!decodeInductor(v);
                         if (/^\d{3}[FGJKM]?$/.test(v)) score = 3 + (/[A-Z]$/.test(v) ? 1 : 0);
-                        else if (/^\d*R\d+$/.test(v) && /\d/.test(v)) score = 3.5;
+                        else if (/^(\d{1,2}R\d|R\d{2})[FGJKM]?$/.test(v)) score = 3.5;   // 4R7, R47, 1R0 (nie "R5")
                         else if (/^\d+(?:\.\d+)?[NUM]H$/.test(v)) score = 4;
                     }
-                    if (ok && score > 0 && (!best || score > best.score)) best = { type: kind === 'c' ? 'ceramic' : 'inductor', code: v, score, volt };
+                    if (conf !== null && conf < 70) score -= 1;
+                    if (ok && score > 0 && (!best || score > best.score)) best = { type: kind === 'c' ? 'ceramic' : 'inductor', code: v, score, volt, conf };
                 }
             });
             if (!best || best.score < 1.5) return null;
@@ -1896,7 +2064,7 @@
                 const { data } = await worker.recognize(prepareForOcr(canvas, plans[i][0], plans[i][1], plans[i][2]));
                 const text = (data.text || '').trim();
                 if (text) raws.push(text.replace(/\s+/g, ' '));
-                const parsed = parseOcr(text, activeTab);
+                const parsed = parseOcr(text, activeTab, data.words);
                 if (parsed && (!best || parsed.score > best.score)) best = { ...parsed, raw: text.replace(/\s+/g, ' ') };
                 if (best && best.score >= 3) break;
             }
@@ -1938,8 +2106,7 @@
             }
         }
 
-        function autoRead() { runOcr(cropCanvas(0.5, 0.5, 1, 900, 900), false); }
-        function rereadFromView() { runOcr(cropCanvas(capView.cx, capView.cy, capView.zoom, 1280, 640), true); }
+                function rereadFromView() { runOcr(cropCanvas(capView.cx, capView.cy, capView.zoom, 1280, 640), true); }
 
         // =============== ASYSTENT: ROZPOZNAWANIE PROŚBY ===============
         const NUM = '(\\d+(?:\\.\\d+)?)';
@@ -1983,6 +2150,18 @@
             const t = normalize(text);
             if (/230\s*v|gniazdk|z sieci|napięci\w* sieciow/.test(t)) return { error: '⛔ Obsługuję tylko bezpieczne niskie napięcia stałe. Nie pracuj z napięciem sieciowym.' };
             const R = findRes(t), C = findCap(t), L = findInd(t), f = findFreq(t);
+
+            if (/zwoj|zwój|uzwojen|nawin|nawij|powietrzn|bez obudow|trzpie/.test(t) || (/toroid/.test(t) && /\bal\b/.test(t))) {
+                const pick = (...res) => { for (const re of res) { const m = t.match(re); if (m) return Number(m[1]); } return 0; };
+                return {
+                    type: 'turns', toroid: /toroid|rdzeń|rdzen|ferryt/.test(t),
+                    n: pick(/(\d+)\s*(?:zwoj|zwój|zw\b)/), AL: pick(/\bal\s*=?\s*(\d+(?:\.\d+)?)/),
+                    d: pick(/średnic\w*(?:\s+cewki)?\s*=?\s*(\d+(?:\.\d+)?)\s*mm/, /(\d+(?:\.\d+)?)\s*mm\s*średnic/, /\bd\s*=\s*(\d+(?:\.\d+)?)/),
+                    l: pick(/długo[^\s\d=]*\s*=?\s*(\d+(?:\.\d+)?)\s*mm/, /(\d+(?:\.\d+)?)\s*mm\s*długo/),
+                    w: pick(/drut\w*(?:\s+o\s+średnicy)?\s*=?\s*(\d+(?:\.\d+)?)\s*mm/, /(\d+(?:\.\d+)?)\s*mm\s*drut/),
+                    L: L ? L * 1e6 : 0
+                };
+            }
 
             if (!/rezonans|filtr/.test(t) && /nasyc|(cewk|dławik).*(wytrzym|pobier|prąd|spali|smd|osiow|toroid|przewlek)|prąd\w* cewki/.test(t)) {
                 const rating = findCurrent(t, 'wytrzym|isat|nasyceni|znamionow|katalog');
@@ -2072,8 +2251,8 @@
                     <text x="${x + 20}" y="${y + 30}" fill="#fff" font-size="14">${label}</text>`;
         }
 
-        function svgWrap(height, body) {
-            return `<svg viewBox="0 0 300 ${height}" role="img" aria-label="Schemat układu">${body}</svg>`;
+        function svgWrap(height, body, width = 300) {
+            return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Schemat układu">${body}</svg>`;
         }
 
         const wire = d => `<path d="${d}" fill="none" stroke="#40c4ff" stroke-width="3"/>`;
@@ -2177,23 +2356,94 @@
             return best;
         }
 
-        function rcSchema(high) {
-            const a = high ? 'C' : 'R', b = high ? 'R' : 'C';
-            return `<pre>WEJŚCIE ──[ ${a} ]──┬── WYJŚCIE
-                   │
-                 [ ${b} ]
-                   │
-GND ───────────────┴── GND</pre>`;
+        // ---------- Schematy: jeden styl dla rezystorów, kondensatorów i cewek ----------
+        const sub = (x, y, text, anchor = 'start') => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="#a0a0b8" font-size="11">${text}</text>`;
+        const tag = (x, y, name, value, anchor = 'start') => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13"><tspan fill="#ffd369" font-weight="bold">${name}</tspan>${value ? `<tspan fill="#fff"> ${value}</tspan>` : ''}</text>`;
+        const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#ffd369"/>`;
+        const term = (x, y, text, dy = -11) => `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#ffd369" stroke-width="2.5"/><text x="${x}" y="${y + dy}" text-anchor="middle" fill="#ffd369" font-size="12" font-weight="bold">${text}</text>`;
+        const gnd = (x, y) => wire(`M${x} ${y} V${y + 8} M${x - 14} ${y + 8} H${x + 14} M${x - 9} ${y + 14} H${x + 9} M${x - 4} ${y + 20} H${x + 4}`);
+
+        // Element o długości 60 (z wyprowadzeniami): kind = R | C | L, vertical = obrócony o 90°
+        function partSvg(kind, x, y, vertical, polar) {
+            const g = `stroke="#40c4ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+            const body = kind === 'R' ? `<path d="M-30 0 H-22 M22 0 H30" ${g}/><rect x="-22" y="-9" width="44" height="18" ${g}/>`
+                : kind === 'C' ? `<path d="M-30 0 H-4 M4 0 H30 M-4 -14 V14 M4 -14 V14" ${g}/>`
+                : `<path d="M-30 0 H-24 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 H30" ${g}/>`;
+            const plus = polar ? `<text x="${vertical ? x + 13 : x - 16}" y="${vertical ? y - 12 : y - 14}" fill="#ffd369" font-size="15" font-weight="bold" text-anchor="middle">+</text>` : '';
+            return `<g transform="translate(${x} ${y})${vertical ? ' rotate(90)' : ''}">${body}</g>${plus}`;
+        }
+
+        // Filtr: element szeregowy na górze, element do masy (opcjonalnie obciążenie równolegle)
+        function filterSchema(o) {
+            const W = 320, top = 70, rail = 160, xs = 85, xh = 170, xl = 240, mid = (top + rail) / 2;
+            const outX = o.load ? 300 : 280;
+            let b = term(22, top, o.inLabel || 'WE') + wire(`M27 ${top} H${xs - 30}`) + partSvg(o.series, xs, top, false) +
+                tag(xs, top - 24, o.series, o.sVal, 'middle') + wire(`M${xs + 30} ${top} H${o.load ? xl : outX - 5}`) +
+                wire(`M${xh} ${top} V${mid - 30} M${xh} ${mid + 30} V${rail}`) + partSvg(o.shunt, xh, mid, true, o.polar) + dot(xh, top) + dot(xh, rail);
+            if (o.load) {
+                b += tag(xh - 22, mid + 4, o.shunt, o.hVal, 'end') + wire(`M${xl} ${top} V${mid - 30} M${xl} ${mid + 30} V${rail} M${xl} ${top} H${outX - 5}`) +
+                    partSvg('R', xl, mid, true) + dot(xl, top) + dot(xl, rail) + tag(xl + 20, mid + 4, 'Robc.', o.load);
+            } else {
+                b += tag(xh + 22, mid + 4, o.shunt, o.hVal);
+            }
+            b += term(outX, top, o.outLabel || 'WY') + wire(`M27 ${rail} H${outX - 5}`) + term(22, rail, 'GND', 22) + term(outX, rail, 'GND', 22) + gnd(100, rail);
+            return svgWrap(190, b, W);
+        }
+
+        function decouplingSchema() {
+            const top = 40, bot = 165, mid = 102;
+            const body = term(22, top, '+V', -10) + wire(`M27 ${top} H318`) + wire(`M27 ${bot} H318`) + term(22, bot, 'GND', 22) +
+                wire(`M95 ${top} V${mid - 30} M100 ${mid + 30} V${bot}`) + partSvg('C', 95, mid, true, true) + dot(95, top) + dot(95, bot) +
+                tag(73, mid - 2, 'C1', '100 µF', 'end') + sub(73, mid + 12, 'elektrolit', 'end') +
+                wire(`M175 ${top} V${mid - 30} M185 ${mid + 30} V${bot}`) + partSvg('C', 175, mid, true) + dot(175, top) + dot(175, bot) +
+                tag(197, mid - 2, 'C2', '100 nF') + sub(197, mid + 12, 'ceramiczny') +
+                wire(`M297 ${top} V75 M297 125 V${bot}`) + `<rect x="272" y="75" width="50" height="50" rx="6" fill="none" stroke="#40c4ff" stroke-width="3"/>` +
+                `<text x="297" y="104" text-anchor="middle" fill="#fff" font-size="12">UKŁAD</text><text x="297" y="118" text-anchor="middle" fill="#a0a0b8" font-size="10">VDD/GND</text>` +
+                dot(297, top) + dot(297, bot) + gnd(135, bot);
+            return svgWrap(195, body, 332);
+        }
+
+        function resonanceSchema(Lval, Cval) {
+            const par = term(34, 50, '', -10) + wire('M39 50 H215') + term(34, 150, '', -10) + wire('M39 150 H215') +
+                wire('M100 50 V70 M100 130 V150') + partSvg('L', 100, 100, true) + wire('M190 50 V70 M190 130 V150') + partSvg('C', 190, 100, true) + dot(100, 50) + dot(190, 50) + dot(100, 150) + dot(190, 150) +
+                tag(78, 104, 'L', Lval, 'end') + tag(212, 104, 'C', Cval);
+            const ser = term(22, 55, '', -10) + wire('M27 55 H55') + partSvg('L', 85, 55, false) + wire('M115 55 H145') + partSvg('C', 175, 55, false) + wire('M205 55 H273') + term(278, 55, '', -10) +
+                tag(85, 28, 'L', Lval, 'middle') + tag(175, 28, 'C', Cval, 'middle');
+            return `<p class="sub">Obwód równoległy (rezonansowy)</p>${svgWrap(180, par, 300)}<p class="sub">Obwód szeregowy</p>${svgWrap(85, ser, 300)}`;
+        }
+
+        // Cewka powietrzna: n zwojów, średnica d, długość l
+        function coilSchema(n, d, l) {
+            const x0 = 70, step = 22, N = 7, xN = x0 + step * (N - 1), top = 51, bot = 119, mid = 85;
+            let b = '';
+            for (let i = 0; i < N; i++) b += `<ellipse cx="${x0 + step * i}" cy="${mid}" rx="9" ry="34" fill="none" stroke="#40c4ff" stroke-width="3"/>`;
+            b += wire(`M${x0} ${bot} H${x0 - 22}`) + term(x0 - 27, bot, '', -10) + wire(`M${xN} ${top} H${xN + 22}`) + term(xN + 27, top, '', -10);
+            b += wire(`M${xN + 52} ${top} V${bot} M${xN + 46} ${top} H${xN + 58} M${xN + 46} ${bot} H${xN + 58}`) + tag(xN + 64, mid + 4, 'd', d ? `${d} mm` : '');
+            b += wire(`M${x0 - 9} 150 H${xN + 9} M${x0 - 9} 143 V157 M${xN + 9} 143 V157`) + tag((x0 + xN) / 2, 172, 'l', l ? `${l} mm` : '', 'middle');
+            b += tag((x0 + xN) / 2, 28, `n = ${n}`, 'zwojów', 'middle');
+            return svgWrap(185, b, 320);
         }
 
         const EXTRA = {
+            turns(q) {
+                const mode = q.toroid ? (q.n && !q.L ? 'tor-l' : 'tor-n') : (q.n && !q.L ? 'air-l' : 'air-n');
+                const html = coilCompute(mode, q);
+                if (html) return html;
+                const open = '<p><button class="mini-btn" onclick="openCoil()">🧲 Otwórz kalkulator zwojów</button></p>';
+                return card('Cewka bez obudowy: potrzebuję danych', q.toroid
+                    ? `Rdzeń toroidalny: podaj liczbę zwojów i AL albo potrzebne L i AL, np. „toroid 20 zwojów AL 4.9” albo „toroid 10uH AL 4.9”.${open}`
+                    : `Cewki powietrzne nie mają kodu. Podaj <b>średnicę</b> i <b>długość</b> uzwojenia (albo średnicę drutu), plus liczbę zwojów lub potrzebne L, np.:
+                       <ul><li>„cewka powietrzna 20 zwojów średnica 10 mm długość 15 mm”</li><li>„ile zwojów: cewka powietrzna 2uH średnica 8mm drut 0.5mm”</li></ul>${open}`);
+            },
             rcfilter(q) {
                 const p = q.given ? q : pickRC(q.f, q.R, q.C);
                 if (!p) return card('Poza zakresem', 'Nie mam dobrej pary R i C. Podaj własne R lub C.');
                 const real = 1 / (2 * Math.PI * p.R * p.C);
                 if (!q.given && Math.abs(real - q.f) / q.f > 0.25) return card('Poza zakresem', 'Dla podanego elementu wyszłaby wartość spoza dostępnego zakresu. Zmień R lub C.');
                 return card(`Filtr RC ${q.high ? 'górnoprzepustowy' : 'dolnoprzepustowy'}`, `<div class="big">R = ${si(p.R, 'Ω')}<br>C = ${si(p.C, 'F')}</div>
-                    fc = 1 / (2 * pi * R * C) = <b>${si(real, 'Hz')}</b>${q.given ? '' : ` (różnica od celu ${percent(real, q.f)})`}${rcSchema(q.high)}` +
+                    fc = 1 / (2 * pi * R * C) = <b>${si(real, 'Hz')}</b>${q.given ? '' : ` (różnica od celu ${percent(real, q.f)})`}` + filterSchema(q.high
+                        ? { series: 'C', shunt: 'R', sVal: si(p.C, 'F'), hVal: si(p.R, 'Ω') }
+                        : { series: 'R', shunt: 'C', sVal: si(p.R, 'Ω'), hVal: si(p.C, 'F') }) +
                     rows([q.high ? 'Przepuszcza częstotliwości powyżej fc, a niższe osłabia.' : 'Przepuszcza częstotliwości poniżej fc, a wyższe osłabia.',
                         'Przy fc sygnał jest słabszy o ok. 3 dB. Dalej tłumienie rośnie łagodnie: ok. 20 dB na dekadę.',
                         'Źródło powinno mieć rezystancję dużo mniejszą niż R, a wejście za filtrem dużo większą. To filtr sygnału, nie zasilania.',
@@ -2206,9 +2456,7 @@ GND ───────────────┴── GND</pre>`;
                 const a = q.high ? 'C' : 'L', b = q.high ? 'L' : 'C';
                 return card(`Filtr LC ${q.high ? 'górnoprzepustowy' : 'dolnoprzepustowy'} (2. rzędu)`, `<div class="big">L = ${si(L, 'H')}<br>C = ${si(C, 'F')}</div>
                     Charakterystyka Butterwortha, fc = ${si(q.f, 'Hz')}, obciążenie ${si(q.R, 'Ω')}${q.assumed ? ' <b>(przyjęte; podaj swoje, bo zmienia wynik)</b>' : ''}.
-                    <pre>WEJŚCIE ──[ ${a} ]──┬── WYJŚCIE
-                 [ ${b} ]  (obciążenie równolegle)
-GND ───────────────┴── GND</pre>` +
+` + filterSchema({ series: a, shunt: b, sVal: si(a === 'L' ? L : C, a === 'L' ? 'H' : 'F'), hVal: si(b === 'L' ? L : C, b === 'L' ? 'H' : 'F'), load: si(q.R, 'Ω') }) +
                     rows(['Wzory: L = R * pierwiastek(2) / (2 * pi * fc), C = 1 / (pierwiastek(2) * 2 * pi * fc * R).',
                         'Wzór zakłada źródło o bardzo małej rezystancji i stałe obciążenie rezystancyjne.',
                         'Dobierz najbliższe dostępne elementy i sprawdź prąd cewki oraz napięcie kondensatora.',
@@ -2217,6 +2465,7 @@ GND ───────────────┴── GND</pre>` +
             time(q) {
                 const tau = q.R * q.C;
                 return card('Stała czasowa i ładowanie RC', `<div class="big">t = ${si(tau, 's')}</div>t = R * C = ${si(q.R, 'Ω')} * ${si(q.C, 'F')}` +
+                    filterSchema({ series: 'R', shunt: 'C', sVal: si(q.R, 'Ω'), hVal: si(q.C, 'F'), inLabel: '+U', outLabel: 'Uc' }) +
                     rows([`po czasie t = ${si(tau, 's')}: ok. 63,2% napięcia zasilania`, `po 3 * t = ${si(3 * tau, 's')}: ok. 95%`, `po 5 * t = ${si(5 * tau, 's')}: ok. 99,3% (praktycznie naładowany)`,
                         'Napięcie na kondensatorze: Uc = Uzas * (1 - e^(-czas / t)).',
                         'Rozładowanie przez ten sam opór: po czasie t zostaje ok. 36,8% napięcia.']) +
@@ -2242,20 +2491,19 @@ GND ───────────────┴── GND</pre>` +
                         link('https://onlinedocs.microchip.com/oxy/GUID-A52628F4-6F6F-4C77-80CB-113A0C62DB75-en-US-8/GUID-74E891BB-7089-49D9-983F-240806C7EDF4.html', 'Microchip - Decoupling Capacitors')],
                     generic: ['Układ ogólny (punkt startowy)', ['100 nF ceramiczny przy każdym pinie zasilania.', 'Około 10 µF w pobliżu układu.', 'Ostateczne wartości weź z karty katalogowej.'], '']
                 }[q.chip];
-                return card(D[0], rows(D[1]) + D[2]) + common;
+                return card(D[0], rows(D[1]) + D[2]) + card('Schemat odsprzęgania', decouplingSchema() + rows(['C2 100 nF: jak najbliżej pinu zasilania, krótka ścieżka do GND.', 'C1 elektrolit: przy wejściu zasilania, plus do +V, pasek (minus) do GND.'])) + common;
             },
             resonance(q) {
                 const w = 2 * Math.PI * q.f;
-                let L = q.L, C = q.C, text;
+                let L = q.L, C = q.C, text, best = null;
                 if (L && C) {
-                    return card('Rezonans LC', `Dla L = ${si(L, 'H')} i C = ${si(C, 'F')}:<div class="big">${si(1 / (2 * Math.PI * Math.sqrt(L * C)), 'Hz')}</div><p>f = 1 / (2 * pi * pierwiastek(L * C))</p>`);
+                    return card('Rezonans LC', `Dla L = ${si(L, 'H')} i C = ${si(C, 'F')}:<div class="big">${si(1 / (2 * Math.PI * Math.sqrt(L * C)), 'Hz')}</div><p>f = 1 / (2 * pi * pierwiastek(L * C))</p>` + resonanceSchema(si(L, 'H'), si(C, 'F')));
                 }
                 if (L) { C = 1 / (w * w * L); text = `Dla L = ${si(L, 'H')} potrzebujesz:<div class="big">C = ${si(C, 'F')}</div>Najbliższa typowa: ${si(nearest(series(E12, -12, -3), C), 'F')}`; }
                 else if (C) { L = 1 / (w * w * C); text = `Dla C = ${si(C, 'F')} potrzebujesz:<div class="big">L = ${si(L, 'H')}</div>Najbliższa typowa: ${si(nearest(series(E12, -9, -1), L), 'H')}`; }
                 else {
                     // start: reaktancja ok. 200 omów, potem szukamy pary z typowych wartości
                     const start = 1 / (w * 200);
-                    let best = null;
                     for (const c of series(E6, -12, -3).filter(c => c > start / 5 && c < start * 5)) {
                         const l = nearest(series(E12, -9, 0), 1 / (w * w * c));
                         const f = 1 / (2 * Math.PI * Math.sqrt(l * c));
@@ -2265,7 +2513,7 @@ GND ───────────────┴── GND</pre>` +
                     if (!best) return card('Poza zakresem', 'Podaj własną wartość L albo C.');
                     text = `Propozycja z typowych wartości:<div class="big">L = ${si(best.l, 'H')}<br>C = ${si(best.c, 'F')}</div>Wyjdzie ok. <b>${si(best.f, 'Hz')}</b> (różnica ${percent(best.f, q.f)}).`;
                 }
-                return card(`Rezonans ${si(q.f, 'Hz')}`, text + '<p>f = 1 / (2 * pi * pierwiastek(L * C)), czyli C = 1 / ((2 * pi * f)^2 * L) oraz L = 1 / ((2 * pi * f)^2 * C)</p>' + rows([
+                return card(`Rezonans ${si(q.f, 'Hz')}`, text + '<p>f = 1 / (2 * pi * pierwiastek(L * C)), czyli C = 1 / ((2 * pi * f)^2 * L) oraz L = 1 / ((2 * pi * f)^2 * C)</p>' + resonanceSchema(si(best ? best.l : L, 'H'), si(best ? best.c : C, 'F')) + rows([
                     '<b>Równolegle:</b> w rezonansie duża impedancja (obwód strojony, np. wybór stacji w radiu).',
                     '<b>Szeregowo:</b> w rezonansie mała impedancja (przepuszcza lub zwiera wybraną częstotliwość). Wzór na f jest ten sam.',
                     'Pojemności i indukcyjności pasożytnicze, zwłaszcza w MHz i na płytce stykowej, przesuwają wynik. Użyj trymera i zmierz układ.',
@@ -2312,38 +2560,108 @@ GND ───────────────┴── GND</pre>` +
             }
         };
 
-        // =============== ASYSTENT: TRYB MANUAL ===============
-        // Formularz składa to samo zdanie, które można wpisać w trybie Auto (jedna wspólna walidacja)
-        const FORMS = {
-            divider: { name: 'Zmiana napięcia (dzielnik)', fields: [['Napięcie wejściowe [V]'], ['Napięcie wyjściowe [V]']], text: v => `dzielnik z ${v[0]}v na ${v[1]}v`, need: 2 },
-            led: { name: 'Dioda LED', fields: [['Napięcie zasilania [V]'], ['Kolor', ['czerwona', 'żółta', 'pomarańczowa', 'zielona', 'niebieska', 'biała']], ['Prąd [mA]']], text: v => `${v[1]} dioda led do ${v[0]}v, ${v[2] || 10}ma`, need: 1 },
-            rc: { name: 'Filtr RC / LC', fields: [['Częstotliwość [Hz]'], ['Układ', ['RC', 'LC']], ['Typ', ['dolnoprzepustowy', 'górnoprzepustowy']], ['R lub obciążenie [Ω] (opcjonalnie)']], text: v => `filtr ${v[1]} ${v[2]} ${v[0]}hz ${v[3] ? v[3] + ' om' : ''}`, need: 1 },
-            time: { name: 'Czas ładowania (RC)', fields: [['Rezystancja [Ω]'], ['Pojemność [µF]']], text: v => `czas ładowania ${v[0]} om ${v[1]}uf`, need: 2 },
-            decoupling: { name: 'Kondensatory odsprzęgające', fields: [['Układ', ['ESP32', 'STM32', 'Arduino', 'inny układ']]], text: v => `odsprzęganie ${v[0]}`, need: 0 },
-            resonance: { name: 'Rezonans LC', fields: [['Częstotliwość [kHz]'], ['Cewka [µH] (opcjonalnie)'], ['Kondensator [pF] (opcjonalnie)']], text: v => `rezonans ${v[0]}khz ${v[1] ? v[1] + 'uh' : ''} ${v[2] ? v[2] + 'pf' : ''}`, need: 1 },
-            saturation: { name: 'Prąd cewki / nasycenie', fields: [['Indukcyjność [µH]'], ['Prąd układu (szczytowy) [mA]'], ['Rozmiar cewki', ['chip SMD (0603-1210)', 'mała SMD (4x4)', 'średnia SMD (6x6)', 'duża SMD (10x10)', 'osiowa przewlekana', 'toroid / ferryt']], ['Limit z karty [mA] (opcjonalnie)']],
-                text: v => `cewka ${v[0]}uh ${v[2]} ${v[3] ? 'wytrzymuje ' + v[3] + 'ma,' : ''} układ pobiera ${v[1]}ma`, need: 2 }
-        };
+        // =============== KALKULATOR ZWOJÓW (cewki bez obudowy) ===============
+        const wheeler = (n, d, l) => n * n * d * d / (457.2 * d + 1016 * l);   // µH, d i l w mm (wzór Wheelera, cewka jednowarstwowa)
 
-        function renderForm() {
-            const form = FORMS[document.getElementById('calc-type').value];
-            document.getElementById('calc-fields').innerHTML = form.fields.map(([name, options]) =>
-                `<label>${name}${options ? `<select>${options.map(o => `<option>${o}</option>`).join('')}</select>` : '<input inputmode="decimal">'}</label>`).join('');
-            document.getElementById('helper-output').innerHTML = '';
+        function turnsAir(L, d, l, w) {   // L w µH; bez długości: zwoje przylegające, l = n * w
+            if (l) return Math.sqrt(L * (457.2 * d + 1016 * l)) / d;
+            const k = 1016 * L * w;
+            return (k + Math.sqrt(k * k + 4 * d * d * 457.2 * L * d)) / (2 * d * d);
         }
 
-        function runForm() {
-            const form = FORMS[document.getElementById('calc-type').value];
-            const controls = [...document.querySelectorAll('#calc-fields input, #calc-fields select')];
-            const values = controls.map(c => c.value.trim().replace(',', '.'));
-            const output = document.getElementById('helper-output');
-            const bad = controls.some((c, i) => c.tagName === 'INPUT' && values[i] && !(Number(values[i]) > 0));
-            const inputs = values.filter((_, i) => controls[i].tagName === 'INPUT');
-            if (bad || inputs.slice(0, form.need).some(v => !v)) {
-                output.innerHTML = card('Sprawdź pola', 'Wpisz liczby większe od zera (bez jednostek) w wymaganych polach.');
-                return;
+        const mmText = x => `${Number(x.toPrecision(3))} mm`;
+        const COIL_CHECK = 'Wynik jest szacunkiem (zwykle ±5-10%). Gotową cewkę <b>zmierz miernikiem RLC</b> i skoryguj: rozciągnięcie zwojów zmniejsza L, ściśnięcie zwiększa.';
+
+        function airWarnings(n, d, l) {
+            const w = [];
+            if (l < 0.4 * d) w.push('⚠️ Cewka jest krótka w stosunku do średnicy (l < 0,4 * d). Wzór jest wtedy mniej dokładny.');
+            if (n < 3) w.push('⚠️ Mało zwojów: wynik jest tylko orientacyjny.');
+            return w;
+        }
+
+        function airAnswer(n, d, l, w) {
+            const length = l || n * w;
+            const L = wheeler(n, d, length);
+            const wireLen = Math.PI * d * n / 1000;
+            let extra = `<li>Długość drutu: ok. <b>${Number(wireLen.toPrecision(2))} m</b> (plus końcówki).</li>`;
+            if (w) {
+                const rdc = 1.72e-8 * wireLen / (Math.PI * Math.pow(w / 2000, 2));
+                extra += `<li>Rezystancja drutu miedzianego ${mmText(w)}: ok. <b>${si(rdc, 'Ω')}</b>.</li>`;
             }
-            output.innerHTML = buildAnswer(parseRequest(form.text(values)));
+            return card('Cewka powietrzna: indukcyjność', `Dla n = ${n} zwojów, d = ${mmText(d)}, l = ${mmText(length)}:<div class="big">L ≈ ${si(L * 1e-6, 'H')}</div>
+                <p>L [µH] = n^2 * d^2 / (457,2 * d + 1016 * l), gdzie d i l w mm (wzór Wheelera dla cewki jednowarstwowej).</p>` + coilSchema(n, mmText(d).replace(' mm', ''), mmText(length).replace(' mm', '')) +
+                rows([...airWarnings(n, d, length), ...[`d to średnica <b>środka drutu</b>: średnica trzpienia + średnica drutu.`], COIL_CHECK]) + `<ul>${extra}</ul>`) +
+                card('Jak nawinąć', `<ol><li>Weź trzpień (np. wiertło albo rurkę) o średnicy ok. ${mmText(Math.max(d - (w || 0), 0.5))}.</li>
+                <li>Nawiń <b>${n}</b> zwojów <b>obok siebie, w jednej warstwie</b>${l ? `, rozciągając uzwojenie na ${mmText(l)}` : ' (zwoje przylegają)'}. Drut emaliowany.</li>
+                <li>Zdejmij lakier z końcówek (nożykiem albo papierem ściernym) i przylutuj.</li>
+                <li>Zdejmij cewkę z trzpienia i zmierz miernikiem RLC.</li></ol>`);
+        }
+
+        function airTurnsAnswer(Lu, d, l, w) {
+            const n = turnsAir(Lu, d, l, w);
+            const lo = Math.max(1, Math.floor(n)), hi = Math.ceil(n);
+            const lenOf = k => l || k * w;
+            const rowFor = k => `<li><b>${k} zwojów</b>: L ≈ ${si(wheeler(k, d, lenOf(k)) * 1e-6, 'H')}${l ? '' : `, długość ${mmText(k * w)}`}</li>`;
+            return card('Cewka powietrzna: ile zwojów?', `Dla L = ${si(Lu * 1e-6, 'H')}, d = ${mmText(d)}${l ? `, l = ${mmText(l)}` : `, drutu ${mmText(w)} (zwoje przylegające)`}:<div class="big">n ≈ ${Number(n.toPrecision(3))} zwojów</div>
+                <p>n = pierwiastek(L * (457,2 * d + 1016 * l)) / d (L w µH, d i l w mm).</p>` + coilSchema(Number(n.toPrecision(3)), mmText(d).replace(' mm', ''), l ? mmText(l).replace(' mm', '') : mmText(n * w).replace(' mm', '')) +
+                `<p>Najbliższe całkowite liczby zwojów:</p><ul>${rowFor(lo)}${hi !== lo ? rowFor(hi) : ''}</ul>` +
+                rows([...airWarnings(n, d, lenOf(n)), 'Nawiń trochę więcej zwojów, zmierz miernikiem i odwijaj albo ściskaj uzwojenie, aż trafisz w wartość.', COIL_CHECK]));
+        }
+
+        function torAnswer(n, AL) {
+            const L = AL * n * n / 1000;
+            return card('Toroid: indukcyjność', `Dla n = ${n} zwojów i AL = ${AL} nH/zwój^2:<div class="big">L ≈ ${si(L * 1e-6, 'H')}</div><p>L [nH] = AL * n^2</p>` +
+                rows(['Zwoje licz po przejściach drutu przez otwór rdzenia (każde przeciągnięcie = 1 zwój).', 'Rozłóż zwoje równomiernie na całym obwodzie rdzenia.',
+                    'Wartość AL weź z karty katalogowej rdzenia. Duży prąd może nasycić rdzeń (sprawdź limit w karcie).', COIL_CHECK]));
+        }
+
+        function torTurnsAnswer(Lu, AL) {
+            const n = Math.sqrt(Lu * 1000 / AL);
+            const lo = Math.max(1, Math.floor(n)), hi = Math.ceil(n);
+            const rowFor = k => `<li><b>${k} zwojów</b>: L ≈ ${si(AL * k * k * 1e-9, 'H')}</li>`;
+            return card('Toroid: ile zwojów?', `Dla L = ${si(Lu * 1e-6, 'H')} i AL = ${AL} nH/zwój^2:<div class="big">n ≈ ${Number(n.toPrecision(3))} zwojów</div><p>n = pierwiastek(L [nH] / AL)</p>
+                <ul>${rowFor(lo)}${hi !== lo ? rowFor(hi) : ''}</ul>` + rows(['Zwoje licz po przejściach drutu przez otwór rdzenia.', 'AL weź z karty katalogowej rdzenia.', COIL_CHECK]));
+        }
+
+        const CORES = [['T37-2', 4.0], ['T50-2', 4.9], ['T68-2', 5.7], ['FT37-43', 420], ['FT50-43', 523]];
+        const COIL_MODES = {
+            'air-l': { name: 'Cewka powietrzna: policz L (znam zwoje)', fields: [['n', 'Liczba zwojów'], ['d', 'Średnica cewki d [mm] (środek drutu)'], ['l', 'Długość uzwojenia l [mm] (puste = zwoje przylegające)'], ['w', 'Średnica drutu [mm] (opcjonalnie)']], need: ['n', 'd'] },
+            'air-n': { name: 'Cewka powietrzna: ile zwojów dla L', fields: [['L', 'Potrzebna indukcyjność L [µH]'], ['d', 'Średnica cewki d [mm] (środek drutu)'], ['l', 'Długość uzwojenia l [mm] (puste = zwoje przylegające)'], ['w', 'Średnica drutu [mm] (gdy brak długości)']], need: ['L', 'd'] },
+            'tor-l': { name: 'Toroid: policz L (znam zwoje)', fields: [['n', 'Liczba zwojów'], ['AL', 'AL rdzenia [nH/zwój^2]']], need: ['n', 'AL'], cores: true },
+            'tor-n': { name: 'Toroid: ile zwojów dla L', fields: [['L', 'Potrzebna indukcyjność L [µH]'], ['AL', 'AL rdzenia [nH/zwój^2]']], need: ['L', 'AL'], cores: true }
+        };
+
+        function renderCoilFields() {
+            const m = COIL_MODES[document.getElementById('coil-mode').value];
+            const chips = m.cores ? `<div class="examples">${CORES.map(([n, al]) => `<button onclick="document.getElementById('coil-AL').value='${al}'">${n}: ${al}</button>`).join('')}</div>
+                <p class="coil-note">Przykładowe wartości AL (orientacyjne, sprawdź katalog producenta).</p>` : '';
+            document.getElementById('coil-fields').innerHTML = m.fields.map(([k, name]) => `<label>${name}<input id="coil-${k}" inputmode="decimal"></label>`).join('') + chips;
+        }
+
+        function coilCompute(mode, v) {   // v: obiekt z liczbami (albo null); zwraca HTML albo komunikat o brakach
+            const m = COIL_MODES[mode];
+            if (m.need.some(k => !(v[k] > 0))) return null;
+            if (mode === 'air-l') return (v.l > 0 || v.w > 0) ? airAnswer(v.n, v.d, v.l || 0, v.w || 0) : null;
+            if (mode === 'air-n') return (v.l > 0 || v.w > 0) ? airTurnsAnswer(v.L, v.d, v.l || 0, v.w || 0) : null;
+            if (mode === 'tor-l') return torAnswer(v.n, v.AL);
+            return torTurnsAnswer(v.L, v.AL);
+        }
+
+        function runCoil() {
+            const mode = document.getElementById('coil-mode').value;
+            const v = {};
+            for (const [k] of COIL_MODES[mode].fields) {
+                const raw = document.getElementById('coil-' + k).value.trim().replace(',', '.');
+                v[k] = raw === '' ? 0 : Number(raw);
+                if (raw !== '' && !(v[k] > 0)) { document.getElementById('helper-output').innerHTML = card('Sprawdź pola', 'Wpisz liczby większe od zera (bez jednostek).'); return; }
+            }
+            const html = coilCompute(mode, v);
+            document.getElementById('helper-output').innerHTML = html || card('Brakuje danych', 'Uzupełnij wymagane pola. Dla cewki powietrznej potrzebna jest średnica i długość uzwojenia albo średnica drutu (zwoje przylegające).');
+        }
+
+        function openCoil() {
+            document.getElementById('coil-calc').open = true;
+            document.getElementById('coil-calc').scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
         function runHelper() {
@@ -2356,8 +2674,8 @@ GND ───────────────┴── GND</pre>` +
             runHelper();
         }
 
-        Object.entries(FORMS).forEach(([k, f]) => document.getElementById('calc-type').add(new Option(f.name, k)));
-        renderForm();
+        Object.entries(COIL_MODES).forEach(([k, m]) => document.getElementById('coil-mode').add(new Option(m.name, k)));
+        renderCoilFields();
         initApp();
     </script>
 </body>
