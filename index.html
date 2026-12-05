@@ -378,6 +378,7 @@
         .meow-say.bad { border-color: var(--accent-pink); color: var(--accent-pink); }
         .meow-bar { height: 8px; background: #33334d; border-radius: 6px; overflow: hidden; margin: 6px 0; }
         #meow-progress { height: 100%; width: 0; background: var(--accent-mint); transition: width .3s; }
+        .meow-wire { margin: 4px 0 2px; padding: 8px 10px; background: rgba(64,196,255,.08); border-left: 4px solid var(--accent-mint); border-radius: 8px; font-size: 14px; line-height: 1.4; }
         .meow-stepno { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--text-muted); }
         .meow-stepname { font-size: 18px; font-weight: 800; margin-top: 2px; }
         .meow-stepval { font-size: 28px; font-weight: 900; color: var(--accent-yellow); margin: 2px 0 4px; }
@@ -681,7 +682,9 @@
             <div class="meow-load">
                 <label class="mini-btn filebtn">📷 Zdjęcie schematu<input type="file" accept="image/*" capture="environment" hidden onchange="meowLoadFile(this)"></label>
                 <label class="mini-btn filebtn">🖼 Wgraj plik<input type="file" accept="image/*,.txt,.csv,text/plain" hidden onchange="meowLoadFile(this)"></label>
-                <button class="mini-btn" onclick="meowDemo()">⭐ Przykład</button>
+                <button class="mini-btn" onclick="meowDemo('led3')">⭐ 3× LED</button>
+                <button class="mini-btn" onclick="meowDemo('drv')">⭐ LED + tranzystor</button>
+                <button class="mini-btn" onclick="meowDemo('amp')">⭐ Wzmacniacz</button>
             </div>
             <img id="meow-sch" alt="Wgrany schemat" hidden>
             <div id="meow-ocr-status" class="hint" aria-live="polite"></div>
@@ -1642,7 +1645,7 @@
         const isTypeName = s => /^[A-Z0-9][A-Z0-9\-\/]{3,}$/i.test(s) && /[A-Za-z]/.test(s) && /\d/.test(s) && !isResVal(s) && !isCapVal(s) && !isIndVal(s) && !isVoltVal(s) && !meowRef(s);
 
         // words: [{text, x0, y0, x1, y1}] (jedna wspólna skala). Zwraca [{ref, kind, value}]
-        function meowParseWords(words) {
+        function meowParseWords(words, opt = {}) {
             const refs = [], vals = [];
             for (const w of words) {
                 const parts = String(w.text).replace(/[µμ]/g, 'u').split(/[^A-Za-z0-9.,Ω|\/\-]+/).filter(Boolean);
@@ -1683,13 +1686,13 @@
             const maxByPrefix = {};
             for (const p of parts.values()) if (['R', 'C', 'L', 'T', 'D'].includes(p.prefix)) maxByPrefix[p.prefix] = Math.max(maxByPrefix[p.prefix] || 0, Number(p.ref.slice(p.prefix.length)));
             const missing = [];
-            for (const [pre, mx] of Object.entries(maxByPrefix)) for (let i = 1; i <= mx; i++) {
+            if (!opt.noFill) for (const [pre, mx] of Object.entries(maxByPrefix)) for (let i = 1; i <= mx; i++) {
                 if (!parts.has(pre + i)) { parts.set(pre + i, { ref: pre + i, kind: REF_KINDS[pre], prefix: pre, value: null }); missing.push(pre + i); }
             }
             return { parts: [...parts.values()], missing };
         }
 
-        // linie tekstu "R1 1k" / "C2 = 100nF" / "T1 BC413C"
+        // linie tekstu "R1 1k" / "C2 = 100nF" / "T1 BC413C" / z połączeniami: "R1 120R > 1=VCC 2=N1", "LED1 > A=N1 K=GND", "T1 BC547 > C=N2 B=N3 E=GND"
         function meowParseText(text) {
             const parts = new Map();
             for (const line of text.split(/\r?\n/)) {
@@ -1697,17 +1700,25 @@
                 if (!m) continue;
                 const r = meowRef(m[1]);
                 if (!r) continue;
-                const value = (m[2] || '').trim().replace(/\s+/g, ' ') || null;
-                parts.set(r.ref, { ref: r.ref, kind: REF_KINDS[r.prefix], prefix: r.prefix, value });
+                const [valPart, pinPart] = (m[2] || '').replace(/\s+\|\s+/g, ' > ').split('>');
+                const value = (valPart || '').trim().replace(/\s+/g, ' ') || null;
+                let pins = null;
+                if (pinPart) {
+                    pins = {};
+                    for (const pm of pinPart.matchAll(/([A-Za-z0-9+\-]+)\s*=\s*([A-Za-z0-9_+\-]+)/g)) pins[pm[1].toUpperCase()] = pm[2].toUpperCase();
+                    if (!Object.keys(pins).length) pins = null;
+                }
+                parts.set(r.ref, { ref: r.ref, kind: REF_KINDS[r.prefix], prefix: r.prefix, value, pins });
             }
             return { parts: [...parts.values()], missing: [] };
         }
+        const meowLine = p => `${p.ref} ${p.value || ''}`.trim() + (p.pins ? ' > ' + Object.entries(p.pins).map(([k, v]) => `${k}=${v}`).join(' ') : '');
 
         // ---------- kroki ----------
         const MEOW_ORDER = { R: 1, D: 2, L: 3, C: 4, T: 5, U: 5, CP: 6, J: 7, BT: 8 };
         function meowMakeSteps(parts) {
             const steps = parts.map(p => {
-                const s = { ref: p.ref, kind: p.kind, value: p.value, done: false, how: '', polar: false };
+                const s = { ref: p.ref, kind: p.kind, value: p.value, done: false, how: '', polar: false, pins: p.pins || null };
                 if (p.kind === 'R') s.num = p.value ? meowParseR(p.value) : null;
                 if (p.kind === 'C') { s.num = p.value ? meowParseC(p.value) : null; s.polar = !!s.num && s.num >= 1e-6 - 1e-12; }
                 if (p.kind === 'L') s.num = p.value ? meowParseL(p.value) : null;
@@ -1728,16 +1739,92 @@
             if (s.num && s.kind === 'R') return formatOhms(s.num);
             if (s.num && s.kind === 'C') return si(s.num, 'F');
             if (s.num && s.kind === 'L') return si(s.num, 'H');
+            if (!s.value && s.kind === 'D') return /^LED/.test(s.ref) ? 'LED' : 'dioda';
             return s.value || 'wartość nieznana';
         }
         function meowSpokenValue(s, gen) {
             if (s.num && s.kind === 'R') return spokenOhms(s.num, gen);
             if (s.num && s.kind === 'C') return spokenFarads(s.num, gen);
             if (s.num && s.kind === 'L') return spokenHenry(s.num);
+            if (!s.value && s.kind === 'D') return /^LED/.test(s.ref) ? 'dioda świecąca' : 'dioda';
             return s.value ? s.value.replace(/[\-]/g, ' ') : 'wartość nieznana, sprawdź na schemacie';
         }
+        // ---------- instrukcje montażu z połączeń schematu ----------
+        const MEOW_GND = /^(GND|AGND|DGND|VSS|0V|V-|MASA)$/, MEOW_PLUS = /^(VCC|VDD|VIN|VBAT|\+\d+V?|\d+V\d?|V\+)$/, MEOW_SIGNAL = /^(SIG|STER|IN|OUT|SIGNAL|VOUT|WE|WY)$/;
+        const MEOW_PINOUT = {
+            CBE: ['BC547', 'BC548', 'BC549', 'BC337', 'BC338', 'BC413', 'BC414', 'BC107', 'BC108', 'BC109', 'BC237', 'BC238', 'BC327', 'BC328', 'BC557', 'BC558', 'BC559', 'BC212', 'BC213', 'BC416'],
+            EBC: ['2N3904', '2N3906', '2N2222', '2N2907']
+        };
+        function meowPinout(value) {
+            const v = String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            for (const [k, list] of Object.entries(MEOW_PINOUT)) if (list.some(t => v.startsWith(t))) return k;
+            return null;
+        }
+        // szyny: pierwszy węzeł masy i pierwszy węzeł zasilania; pozostałe węzły = osobne kolumny płytki
+        function meowNetPlan() {
+            const nets = [], users = {};
+            for (const s of meow.steps) if (s.pins) for (const v of Object.values(s.pins)) {
+                if (!v) continue;
+                if (!nets.includes(v)) nets.push(v);
+                (users[v] = users[v] || []).includes(s.ref) || users[v].push(s.ref);
+            }
+            const plan = { gnd: null, plus: null, col: {}, users, nets };
+            for (const n of nets) { if (MEOW_GND.test(n) && !plan.gnd) plan.gnd = n; else if (MEOW_PLUS.test(n) && !plan.plus) plan.plus = n; }
+            let k = 0;
+            for (const n of nets) if (n !== plan.gnd && n !== plan.plus) plan.col[n] = ++k;
+            return plan;
+        }
+        const meowIsAuto = n => /^N\d+$/.test(n);
+        function meowLoc(net, plan) {
+            if (net === plan.gnd) return `niebieską szynę masy (${net})`;
+            if (net === plan.plus) return `czerwoną szynę zasilania (${net})`;
+            return `kolumnę ${plan.col[net]}${meowIsAuto(net) ? '' : ` (${net})`}`;
+        }
+        function meowLocTo(net, plan) {   // "do ..." (dopełniacz)
+            if (net === plan.gnd) return `do niebieskiej szyny masy (${net})`;
+            if (net === plan.plus) return `do czerwonej szyny zasilania (${net})`;
+            return `do kolumny ${plan.col[net]}${meowIsAuto(net) ? '' : ` (${net})`}`;
+        }
+        function meowNetTable(plan) {
+            const parts = plan.nets.map(n => {
+                const where = n === plan.gnd ? 'niebieska szyna' : n === plan.plus ? 'czerwona szyna' : `kolumna ${plan.col[n]}`;
+                return `${n} = ${where}: ${plan.users[n].join(', ')}`;
+            });
+            return 'Węzły: ' + parts.join(' · ');
+        }
+        // zdanie "co gdzie włożyć" dla kroku (pusty tekst, gdy brak połączeń)
+        function meowWiring(s) {
+            if (!s.pins) return '';
+            const plan = meowNetPlan(), L = n => meowLoc(n, plan), T = n => meowLocTo(n, plan), P = s.pins;
+            let t = '';
+            if (s.kind === 'T' && (P.C || P.B || P.E)) {
+                const po = meowPinout(s.value);
+                t = po ? `Obróć tranzystor płaską stroną do siebie: od lewej nóżki to ${po === 'CBE' ? 'kolektor, baza, emiter' : 'emiter, baza, kolektor'}. ` : 'Sprawdź rozkład nóżek w karcie katalogowej tranzystora. ';
+                t += `Wetknij go w trzy sąsiednie, wolne kolumny, a potem połącz przewodami: kolektor ${T(P.C)}, bazę ${T(P.B)}, emiter ${T(P.E)}.`;
+            } else if (s.kind === 'D' && (P.A || P.K)) {
+                t = `Dłuższą nóżkę (anoda, plus) włóż w ${L(P.A)}, krótszą (katoda, minus, płaski bok obudowy) w ${L(P.K)}.`;
+            } else if (s.kind === 'BT' && (P['+'] || P['-'])) {
+                t = `Plus zasilania do ${L(P['+'])}, minus do ${L(P['-'])}.`;
+            } else if (P['1'] !== undefined && P['2'] !== undefined) {
+                if (P['1'] === P['2']) t = `Uwaga: oba wyprowadzenia ${s.ref} są na tym samym węźle (${P['1']}). Sprawdź schemat.`;
+                else if (s.polar) {
+                    const minus = P['1'] === plan.gnd ? P['1'] : P['2'] === plan.gnd ? P['2'] : null;
+                    t = minus ? `Elektrolit ma biegunowość: nóżkę minus (pasek na obudowie) włóż w ${L(minus)}, plus (dłuższą nóżkę) w ${L(minus === P['1'] ? P['2'] : P['1'])}.`
+                        : `Elektrolit ma biegunowość: jedną nóżkę włóż w ${L(P['1'])}, drugą w ${L(P['2'])}. Plus (dłuższa nóżka) idzie tam, gdzie napięcie jest wyższe, więc sprawdź znak plus na schemacie.`;
+                } else t = `Jedną nóżkę włóż w ${L(P['1'])}, drugą w ${L(P['2'])}.`;
+            } else {
+                t = 'Połączenia: ' + Object.entries(P).map(([k, v]) => `${k} → ${L(v)}`).join(', ') + '.';
+            }
+            const sig = Object.values(P).find(n => MEOW_SIGNAL.test(n) && !meow.hinted?.[n]);
+            if (sig) { (meow.hinted = meow.hinted || {})[sig] = 1; t += ` Kolumna „${sig}” to wejście lub wyjście sygnału: tu później dołączysz źródło sygnału albo sterowanie.`; }
+            return t;
+        }
+        function meowWireText(s) { const h = meow.hinted; meow.hinted = null; const t = meowWiring(s); meow.hinted = h; return t; }
         function meowInstruction(s, n) {
             let t = `Krok ${ordNom(n)}. ${meowStepName(s)}, ${meowSpokenValue(s)}. `;
+            if (meow.hinted && n === 1) meow.hinted = null;
+            const wire = meowWiring(s);
+            if (wire) t += wire + ' ';
             if (s.kind === 'R') t += 'Pokaż mi rezystor w ramce i powiedz: sprawdź element.';
             else if (s.kind === 'C' && s.polar) t += 'Uwaga na biegunowość: pasek na obudowie to minus. Wpisz napis z obudowy albo powiedz: zatwierdź.';
             else if (s.kind === 'C' || s.kind === 'L') t += 'Pokaż kod na obudowie w ramce i powiedz: sprawdź element.';
@@ -1758,7 +1845,12 @@
 
         // ---------- wejście z listy / schematu ----------
         const MEOW_DEMO = `R1 1M\nR2 100k\nR3 470k\nR4 6,8k\nR5 1k\nR6 1k\nR7 100k\nC1 100nF\nC2 10nF\nC3 10uF\nC4 100nF\nC5 100nF\nT1 BC413C\nT2 2N3906\nT3 2N3906\nBT1 9V\nGn1\nGn2`;
-        function meowDemo() { document.getElementById('meow-list').value = MEOW_DEMO; meowBuildFromText(true); }
+        const MEOW_EX = {
+            amp: MEOW_DEMO,
+            led3: 'R1 120R > 1=VCC 2=N1\nLED1 > A=N1 K=GND\nR4 120R > 1=VCC 2=N2\nLED2 > A=N2 K=STER\nR5 120R > 1=VCC 2=N3\nLED3 > A=N3 K=GND',
+            drv: 'R2 120R > 1=VCC 2=N1\nLED4 > A=N1 K=N2\nT1 BC547 > C=N2 B=N3 E=GND\nR3 10k > 1=SIG 2=N3'
+        };
+        function meowDemo(which) { document.getElementById('meow-list').value = MEOW_EX[which || 'amp']; meowBuildFromText(true); }
 
         function meowBuildFromText(announce) {
             const text = document.getElementById('meow-list').value;
@@ -1766,7 +1858,7 @@
             if (!parts.length) { meowSetStatus('Nie widzę żadnej linii typu „R1 1k”. Wpisz po jednym elemencie w linii.', true); return; }
             meowStart(parts, [], announce);
         }
-        function meowSetStatus(html, warn) {
+        function meowSetStatus(html, warn) {   // html: już bezpieczny (esc)
             const el = document.getElementById('meow-ocr-status');
             el.innerHTML = html;
             el.style.color = warn ? 'var(--accent-yellow)' : 'var(--text-muted)';
@@ -1774,7 +1866,7 @@
         function meowStart(parts, missing, announce) {
             meow.steps = meowMakeSteps(parts);
             meow.cur = 0;
-            document.getElementById('meow-list').value = parts.map(p => `${p.ref} ${p.value || ''}`.trim()).join('\n');
+            document.getElementById('meow-list').value = parts.map(meowLine).join('\n');
             document.getElementById('meow-run').hidden = false;
             document.getElementById('meow-list-box').open = missing.length > 0 || parts.some(p => !p.value && p.kind !== 'J');
             meowSave();
@@ -1783,8 +1875,13 @@
             let msg = `Mam ${meow.steps.length} kroków.`;
             if (missing.length) msg += ` Brakowało oznaczeń ${missing.join(', ')}: dopisałem je bez wartości, uzupełnij na liście.`;
             if (unknown) msg += ` ${unknown} elementów nie ma odczytanej wartości: sprawdź listę.`;
-            meowSetStatus(msg, missing.length || unknown);
-            if (announce !== false) meowSay(`${msg} ${meowInstruction(meow.steps[0], 1)}`);
+            const wired = meow.steps.filter(s => s.pins).length;
+            const plan = wired ? meowNetPlan() : null;
+            if (wired) msg += ` Znam połączenia ${wired} elementów, więc będę mówić, co gdzie włożyć.`;
+            else msg += ' Nie mam połączeń ze schematu: powiem, jakie elementy włożyć, a połączenia dopisz w liście (np. „R1 1k > 1=VCC 2=N1”).';
+            meowSetStatus(esc(msg) + (wired ? '<br>' + esc(meowNetTable(plan)) : ''), missing.length || unknown);
+            const intro = wired ? `Najpierw przygotuj płytkę stykową: ${plan.plus ? `czerwona szyna to ${plan.plus}` : 'czerwona szyna to plus zasilania'}, niebieska szyna to ${plan.gnd || 'masa'}. Każdy pozostały węzeł dostaje osobną kolumnę. ` : '';
+            if (announce !== false) meowSay(`${msg} ${intro}${meowInstruction(meow.steps[0], 1)}`);
         }
 
         function meowImageToCanvas(file) {
@@ -1815,6 +1912,27 @@
                 const canvas = await meowImageToCanvas(file);
                 meowSetStatus('⏳ Czytam oznaczenia ze schematu (pierwszy raz potrzebny internet)…');
                 const worker = await ensureOcr();
+                const px = meowPixels(canvas);
+                const colored = meowIsColored(px);
+                {
+                    // napisy czytane osobno (też pionowe); w kolorowym schemacie dodatkowo przewody i symbole analizowane po kolorach
+                    const rwords = await meowReadRegions(px, worker, (i, n) => meowSetStatus(`⏳ Czytam napisy ze schematu… (${i + 1}/${n})`));
+                    let ext = null;
+                    if (colored) {
+                        meowSetStatus('⏳ Analizuję połączenia…');
+                        try { ext = meowExtractNets(px, rwords); } catch (e) { console.error('M.E.O.W. połączenia:', e); }
+                    }
+                    const pr = meowParseWords(meowMergeWords(rwords), { noFill: !!(ext && ext.found >= 2) });
+                    if (pr.parts.length >= (colored ? 1 : 3)) {
+                        if (ext) for (const p of pr.parts) {
+                            const c = ext.comps.find(x => x.ref === p.ref);
+                            if (c) { if (c.value) p.value = c.value; if (c.pins) p.pins = c.pins; }
+                        }
+                        meowStart(pr.parts, pr.missing, true);
+                        return;
+                    }
+                    if (colored) { meowSetStatus('Nie znalazłem oznaczeń elementów (R1, C1…). Zrób ostrzejsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
+                }
                 const words = [];
                 const base = Math.max(canvas.width, canvas.height);
                 const sizes = base < 1200 ? [base, 1400, 2200] : [Math.round(base / 2), Math.round(base * 0.75), base];   // kilka skal: różne drobne napisy
@@ -1853,6 +1971,409 @@
             return out;
         }
 
+        // =============== M.E.O.W.: CZYTANIE SCHEMATU (tekst + przewody) ===============
+        // Dla kolorowych schematów (np. z programu EAGLE: przewody zielone, symbole czerwone, napisy szare):
+        //  1) szare napisy wycinamy jako osobne fragmenty (poziome i pionowe) i czytamy każdy z osobna,
+        //  2) zielone przewody dzielimy na węzły (skrzyżowanie bez kropki = brak połączenia),
+        //  3) symbole (czerwone) przypisujemy do oznaczeń z napisów i sprawdzamy, do których węzłów dotykają nóżki.
+        const MEOW_NETWORD = /^(V?CC|VDD|VSS|VEE|GND|AGND|DGND|VIN|VOUT|VBAT|OUT|IN|SIG|STER|RST|RESET|SDA|SCL|TX|RX|\+\d+V?|\d+V\d?|V\+|V-)$/;
+        const meowNormText = t => String(t || '').replace(/[¥]/g, 'V').replace(/[µμ]/g, 'u').replace(/[|\[\]{}()'"`‘’“”]/g, '').replace(/\s+/g, ' ').trim();
+        function meowFixNet(raw) {
+            let u = meowNormText(raw).toUpperCase().replace(/[^A-Z0-9+\-]/g, '');
+            if (/^[VYW]?CC$/.test(u) || u === 'UCC') u = 'VCC';
+            if (/^G[NM]D$|^6ND$|^GN0$/.test(u)) u = 'GND';
+            return MEOW_NETWORD.test(u) ? u : null;
+        }
+        // typy elementów: poprawiamy typowe pomyłki cyfr (BCS47 -> BC547)
+        function meowFixType(raw) {
+            const u = meowNormText(raw).toUpperCase().replace(/[^A-Z0-9\-]/g, '');
+            const m = u.match(/^(BC|BD|BF|2N|1N|IRF|LM|NE|TL|TIP|MJE)([A-Z0-9\-]+)$/);
+            if (!m) return null;
+            const fix = { S: '5', O: '0', I: '1', B: '8', Z: '2', G: '6', T: '7' };
+            const rest = m[2].replace(/^[A-Z0-9]{1,3}/, s => s.replace(/[A-Z]/g, c => fix[c] || c));
+            const out = m[1] + rest;
+            return isTypeName(out) ? out : null;
+        }
+        // ocena odczytanego fragmentu: co to jest i jak bardzo pasuje
+        function meowTextScore(raw) {
+            let t = meowNormText(raw), c = t.replace(/\s/g, '');
+            if (!c || c.length > 12) return { score: 0, text: t };
+            // przecinek/apostrof na końcu oznaczenia to zwykle cyfra 1 ("LED‘" = LED1)
+            const one = String(raw || '').replace(/\s/g, '').replace(/[¥]/g, 'V').match(/^([A-Za-z]{1,3})[‘’'`|!l,.]$/);
+            if (one && meowRef(one[1] + '1')) { t = c = one[1] + '1'; }
+            const u = c.toUpperCase();
+            let r = meowRef(c);
+            if (!r) { const m = u.match(/^7(\d)$/); if (m) r = meowRef('T' + m[1]); }   // "T1" czytane jako "71"
+            if (r) return { score: 3, text: r.ref, kind: 'ref' };
+            const net = meowFixNet(c);
+            if (net) return { score: 2.6, text: net, kind: 'net' };
+            const ty = meowFixType(c);
+            if (ty) return { score: 2.3, text: ty, kind: 'type' };
+            if (/\d/.test(c) && c.length >= 2 && (isResVal(c) || isCapVal(c) || isIndVal(c) || isVoltVal(c))) return { score: 2.4, text: c, kind: 'val' };
+            return { score: 0, text: t };
+        }
+
+        function meowCC(mask, W, H) {
+            const lab = new Int32Array(W * H), stack = new Int32Array(W * H), stats = [null];
+            let n = 0;
+            for (let s = 0; s < W * H; s++) {
+                if (!mask[s] || lab[s]) continue;
+                n++;
+                let sp = 0, x0 = W, y0 = H, x1 = 0, y1 = 0, area = 0;
+                stack[sp++] = s; lab[s] = n;
+                while (sp) {
+                    const p = stack[--sp]; area++;
+                    const y = (p / W) | 0, x = p - y * W;
+                    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+                    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                        if (!dx && !dy) continue;
+                        const yy = y + dy, xx = x + dx;
+                        if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue;
+                        const q = yy * W + xx;
+                        if (mask[q] && !lab[q]) { lab[q] = n; stack[sp++] = q; }
+                    }
+                }
+                stats.push({ x0, y0, x1, y1, area, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+            }
+            return { lab, n, stats };
+        }
+        // dylatacja prostokątem (2rx+1)x(2ry+1)
+        function meowDilate(mask, W, H, rx, ry) {
+            const t = new Uint8Array(W * H), o = new Uint8Array(W * H);
+            for (let y = 0; y < H; y++) {
+                let cnt = 0; const row = y * W;
+                for (let x = 0; x < Math.min(W, rx); x++) cnt += mask[row + x];
+                for (let x = 0; x < W; x++) {
+                    if (x + rx < W) cnt += mask[row + x + rx];
+                    if (x - rx - 1 >= 0) cnt -= mask[row + x - rx - 1];
+                    t[row + x] = cnt > 0 ? 1 : 0;
+                }
+            }
+            for (let x = 0; x < W; x++) {
+                let cnt = 0;
+                for (let y = 0; y < Math.min(H, ry); y++) cnt += t[y * W + x];
+                for (let y = 0; y < H; y++) {
+                    if (y + ry < H) cnt += t[(y + ry) * W + x];
+                    if (y - ry - 1 >= 0) cnt -= t[(y - ry - 1) * W + x];
+                    o[y * W + x] = cnt > 0 ? 1 : 0;
+                }
+            }
+            return o;
+        }
+        function meowErode(mask, W, H, r) {
+            const inv = new Uint8Array(W * H);
+            for (let i = 0; i < inv.length; i++) inv[i] = mask[i] ? 0 : 1;
+            const d = meowDilate(inv, W, H, r, r), o = new Uint8Array(W * H);
+            for (let i = 0; i < o.length; i++) o[i] = d[i] ? 0 : 1;
+            return o;
+        }
+
+        // obraz schematu -> { W, H, d (RGBA) }, maks. bok 1100 px
+        function meowPixels(canvas) {
+            const k = Math.min(1, 1100 / Math.max(canvas.width, canvas.height));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(canvas.width * k)); c.height = Math.max(1, Math.round(canvas.height * k));
+            const x = c.getContext('2d', { willReadFrequently: true });
+            x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+            x.drawImage(canvas, 0, 0, c.width, c.height);
+            return { W: c.width, H: c.height, d: x.getImageData(0, 0, c.width, c.height).data };
+        }
+        const meowIsGreen = (r, g, b) => g > r + 25 && g > b + 25 && g + r + b < 690;
+        const meowIsRed = (r, g, b) => r > g + 35 && r > b + 20;
+        function meowIsColored(px) {
+            const { W, H, d } = px; let col = 0, ink = 0;
+            for (let i = 0; i < W * H; i++) {
+                const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+                if (r + g + b < 690) { ink++; if (meowIsGreen(r, g, b) || meowIsRed(r, g, b)) col++; }
+            }
+            return col > 300 && col > 0.2 * ink;
+        }
+
+        // fragmenty z tekstem: szare/czarne drobne znaki sklejone w słowa
+        function meowRegions(px) {
+            const { W, H, d } = px;
+            const ink = new Uint8Array(W * H);
+            for (let i = 0; i < W * H; i++) {
+                const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+                if (Math.max(r, g, b) - Math.min(r, g, b) <= 45 && (r + g + b) / 3 < 225) ink[i] = 1;
+            }
+            const cc = meowCC(ink, W, H);
+            const maxSide = 0.1 * Math.max(W, H), small = new Uint8Array(W * H), sizes = [];
+            for (let i = 1; i <= cc.n; i++) { const s = cc.stats[i]; if (Math.max(s.w, s.h) <= maxSide && s.area >= 3) { s.small = true; if (s.area >= 15) sizes.push(Math.max(s.w, s.h)); } }
+            sizes.sort((a, b) => a - b);
+            const m = sizes.length ? sizes[sizes.length >> 1] : 16;
+            for (let p = 0; p < W * H; p++) if (ink[p] && cc.stats[cc.lab[p]].small) small[p] = 1;
+            const hm = meowDilate(small, W, H, Math.max(2, Math.round(0.27 * m)), Math.max(1, Math.round(0.07 * m)));
+            const vm = meowDilate(small, W, H, Math.max(1, Math.round(0.07 * m)), Math.max(2, Math.round(0.27 * m)));
+            const regs = [];
+            const hc = meowCC(hm, W, H);
+            for (let i = 1; i <= hc.n; i++) {
+                const s = hc.stats[i];
+                if (s.w >= 1.7 * m && s.w >= 1.3 * s.h && s.area > 40) regs.push({ x: s.x0, y: s.y0, w: s.w, h: s.h, orient: 'h' });
+            }
+            const vc = meowCC(vm, W, H);
+            for (let i = 1; i <= vc.n; i++) {
+                const s = vc.stats[i];
+                if (!(s.h >= 1.7 * m && s.h >= 1.3 * s.w && s.area > 40)) continue;
+                const cx = s.x0 + s.w / 2, cy = s.y0 + s.h / 2;
+                if (regs.some(r => cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h)) continue;   // litery słowa poziomego
+                regs.push({ x: s.x0, y: s.y0, w: s.w, h: s.h, orient: 'v' });
+            }
+            return { regs, m, W, H };
+        }
+        // wycinek tekstu: kolor -> biel, skala i obrót
+        function meowCrop(px, r, scale, rot) {
+            const { W, d } = px, pad = 4;
+            const x0 = Math.max(0, r.x - pad), y0 = Math.max(0, r.y - pad), x1 = Math.min(px.W, r.x + r.w + pad), y1 = Math.min(px.H, r.y + r.h + pad);
+            const w = x1 - x0, h = y1 - y0;
+            const src = document.createElement('canvas'); src.width = w; src.height = h;
+            const sx = src.getContext('2d'), id = sx.createImageData(w, h);
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                const i = ((y0 + y) * W + x0 + x) * 4, o = (y * w + x) * 4;
+                const rr = d[i], gg = d[i + 1], bb = d[i + 2];
+                const colored = Math.max(rr, gg, bb) - Math.min(rr, gg, bb) > 45;
+                const v = colored ? 255 : Math.round((rr + gg + bb) / 3);
+                id.data[o] = id.data[o + 1] = id.data[o + 2] = v; id.data[o + 3] = 255;
+            }
+            sx.putImageData(id, 0, 0);
+            const sw = Math.round(w * scale), sh = Math.round(h * scale), B = 24;
+            const c = document.createElement('canvas');
+            const swap = rot === 90 || rot === 270;
+            c.width = (swap ? sh : sw) + 2 * B; c.height = (swap ? sw : sh) + 2 * B;
+            const cx = c.getContext('2d');
+            cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+            cx.save(); cx.translate(c.width / 2, c.height / 2); cx.rotate(rot * Math.PI / 180);
+            cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+            cx.drawImage(src, -sw / 2, -sh / 2, sw, sh);
+            cx.restore();
+            return c;
+        }
+        // czyta wszystkie fragmenty; zwraca [{ text, kind, x0, y0, x1, y1 }] we współrzędnych px
+        async function meowReadRegions(px, worker, progress) {
+            const { regs, m } = meowRegions(px);
+            const words = [];
+            await worker.setParameters({ tessedit_pageseg_mode: '7' });
+            try {
+                for (let i = 0; i < regs.length; i++) {
+                    if (progress) progress(i, regs.length);
+                    const r = regs[i];
+                    const thick = Math.min(r.w, r.h), scales = [Math.max(1, Math.min(5, 54 / thick)), Math.max(1, Math.min(7, 80 / thick))];
+                    const rots = r.orient === 'h' ? [0] : [90, 270];
+                    const votes = {};
+                    for (const rot of rots) for (const sc of scales) {
+                        const { data } = await worker.recognize(meowCrop(px, r, sc, rot));
+                        const t = meowTextScore(data.text || '');
+                        if (t.score > 0) { const v = votes[t.text] || (votes[t.text] = { ...t, n: 0, conf: 0 }); v.n++; v.conf = Math.max(v.conf, data.confidence || 0); }
+                    }
+                    const best = Object.values(votes).sort((a, b) => (b.score + 0.5 * b.n) - (a.score + 0.5 * a.n))[0];
+                    if (best) words.push({ text: best.text, kind: best.kind, x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h, conf: best.conf });
+                }
+            } finally { await worker.setParameters({ tessedit_pageseg_mode: '11' }); }
+            return words;
+        }
+
+        // ---------- przewody i symbole ----------
+        // zwraca { nets: [{id, name}], comps: [{ref, pins:{...}}], ok } albo null
+        function meowExtractNets(px, words) {
+            const { W, H, d } = px;
+            const G = new Uint8Array(W * H), S = new Uint8Array(W * H);
+            for (let i = 0; i < W * H; i++) {
+                const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+                if (meowIsGreen(r, g, b)) G[i] = 1; else if (meowIsRed(r, g, b)) S[i] = 1;
+            }
+            // kropki łączące (zielone kółka): wąskie linie znikają po erozji
+            const core = meowErode(G, W, H, 1);
+            const dots = meowDilate(core, W, H, 3, 3);
+            const has = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < W && yy >= 0 && yy < H && G[yy * W + xx]) return true; } return false; };
+            // skrzyżowania bez kropki: cztery ramiona, brak połączenia
+            const cut = new Uint8Array(W * H), crossings = [];
+            const R = 6;
+            for (let y = R; y < H - R; y++) for (let x = R; x < W - R; x++) {
+                if (!G[y * W + x] || dots[y * W + x]) continue;
+                if (has(x - R, y) && has(x + R, y) && has(x, y - R) && has(x, y + R)) {
+                    // wszystkie 6 pikseli w każdym ramieniu musi być zielone (to prawdziwe ramię, nie sąsiednia linia)
+                    let ok = true;
+                    for (let k = 1; k <= R && ok; k++) if (!(has(x - k, y) && has(x + k, y) && has(x, y - k) && has(x, y + k))) ok = false;
+                    if (ok) crossings.push([x, y]);
+                }
+            }
+            // skupiamy sąsiednie piksele skrzyżowania w jeden punkt
+            const cm = new Uint8Array(W * H); crossings.forEach(([x, y]) => { cm[y * W + x] = 1; });
+            const ccx = meowCC(cm, W, H), cpts = [];
+            for (let i = 1; i <= ccx.n; i++) { const s = ccx.stats[i]; cpts.push([Math.round((s.x0 + s.x1) / 2), Math.round((s.y0 + s.y1) / 2)]); }
+            const G2 = G.slice();
+            for (const [cx, cy] of cpts) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+                const xx = cx + dx, yy = cy + dy;
+                if (xx >= 0 && xx < W && yy >= 0 && yy < H) G2[yy * W + xx] = 0;
+            }
+            const wc = meowCC(G2, W, H);
+            const parent = Array.from({ length: wc.n + 1 }, (_, i) => i);
+            const find = a => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+            const lab = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < W && yy >= 0 && yy < H && wc.lab[yy * W + xx]) return wc.lab[yy * W + xx]; } return 0; };
+            for (const [cx, cy] of cpts) {
+                for (const k of [6, 7, 8]) {
+                    const a = lab(cx - k, cy), b = lab(cx + k, cy); if (a && b) { parent[find(a)] = find(b); break; }
+                }
+                for (const k of [6, 7, 8]) {
+                    const a = lab(cx, cy - k), b = lab(cx, cy + k); if (a && b) { parent[find(a)] = find(b); break; }
+                }
+            }
+            const netOf = new Map(); let netCount = 0;
+            for (let i = 1; i <= wc.n; i++) { const r = find(i); if (!netOf.has(r)) netOf.set(r, ++netCount); }
+            const netAt = (x, y, rad) => {
+                for (let r = 0; r <= rad; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+                    const xx = x + dx, yy = y + dy;
+                    if (xx >= 0 && xx < W && yy >= 0 && yy < H) { const l = wc.lab[yy * W + xx]; if (l) return netOf.get(find(l)); }
+                }
+                return 0;
+            };
+            if (netCount < 1) return null;
+            // symbole
+            const sd = meowDilate(S, W, H, 1, 1);
+            const sc = meowCC(sd, W, H);
+            const syms = [];
+            for (let i = 1; i <= sc.n; i++) {
+                const s = sc.stats[i];
+                if (Math.max(s.w, s.h) < 14) continue;
+                syms.push({ id: i, ...s, contacts: new Map(), redPx: [] });
+            }
+            const symById = new Map(syms.map(s => [s.id, s]));
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const p = y * W + x;
+                if (!S[p]) continue;
+                const sy = symById.get(sc.lab[p]);
+                if (!sy) continue;
+                sy.redPx.push(x, y);
+                const n = netAt(x, y, 2);
+                if (n) { const c = sy.contacts.get(n) || { n: 0, sx: 0, sy: 0 }; c.n++; c.sx += x; c.sy += y; sy.contacts.set(n, c); }
+            }
+            for (const s of syms) { s.nets = [...s.contacts.entries()].filter(([, c]) => c.n >= 2).map(([n, c]) => ({ net: n, x: c.sx / c.n, y: c.sy / c.n })); }
+            // oznaczenia (R1, LED1, T1 ...) -> symbole z co najmniej dwoma różnymi węzłami
+            const refs = words.filter(w => meowRef(w.text) && REF_KINDS[meowRef(w.text).prefix] !== 'J').map(w => ({ ...w, ref: meowRef(w.text) }));
+            const bdist = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1));
+            const compSyms = syms.filter(s => s.nets.length >= 2 || (s.nets.length === 1 && Math.max(s.w, s.h) > 40 && s.nets[0] && false));
+            const pairs = [];
+            for (const rf of refs) for (const sy of compSyms) {
+                const need3 = REF_KINDS[rf.ref.prefix] === 'T' || REF_KINDS[rf.ref.prefix] === 'U';
+                if (need3 && sy.nets.length < 3) continue;
+                if (!need3 && sy.nets.length > 3) continue;
+                if (!need3 && REF_KINDS[rf.ref.prefix] !== 'BT' && sy.nets.length !== 2) continue;
+                const hh = Math.max(12, rf.y1 - rf.y0);
+                const dd = bdist(rf, { x0: sy.x0, y0: sy.y0, x1: sy.x1, y1: sy.y1 });
+                if (dd <= 4.5 * hh) pairs.push({ rf, sy, dd });
+            }
+            pairs.sort((a, b) => a.dd - b.dd);
+            const usedRef = new Set(), usedSym = new Set(), comps = [];
+            for (const p of pairs) {
+                if (usedRef.has(p.rf.ref.ref) || usedSym.has(p.sy.id)) continue;
+                usedRef.add(p.rf.ref.ref); usedSym.add(p.sy.id);
+                comps.push({ ref: p.rf.ref.ref, prefix: p.rf.ref.prefix, kind: REF_KINDS[p.rf.ref.prefix], sym: p.sy });
+            }
+            // wartości: najbliższy pasujący napis przy symbolu (nie przy oznaczeniu)
+            const valOK = { R: isResVal, C: isCapVal, L: isIndVal, BT: isVoltVal };
+            const vcand = [];
+            for (const c of comps) for (const w of words) {
+                if (meowRef(w.text) || w.kind === 'net') continue;
+                const ok = valOK[c.kind] || ((c.kind === 'T' || c.kind === 'D' || c.kind === 'U') ? isTypeName : null);
+                if (!ok || !ok(w.text)) continue;
+                const hh = Math.max(12, Math.min(w.x1 - w.x0, w.y1 - w.y0));
+                const dd = bdist(w, { x0: c.sym.x0, y0: c.sym.y0, x1: c.sym.x1, y1: c.sym.y1 });
+                if (dd <= 3.5 * hh) vcand.push({ c, w, dd });
+            }
+            vcand.sort((p, q) => p.dd - q.dd);
+            const usedC = new Set(), usedW = new Set();
+            for (const v of vcand) { if (usedC.has(v.c.ref) || usedW.has(v.w)) continue; usedC.add(v.c.ref); usedW.add(v.w); v.c.value = v.w.text; }
+            // nazwy węzłów: słowa nie-oznaczenia, najbliższe węzłowi albo symbolowi zasilania/flagi dotykającym węzła
+            const terminals = syms.filter(s => !usedSym.has(s.id) && s.nets.length >= 1);
+            const netBox = new Map();
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const l = wc.lab[y * W + x]; if (!l) continue;
+                const n = netOf.get(find(l));
+                const b = netBox.get(n) || (netBox.set(n, []), netBox.get(n));
+                if (((x + y) & 1) === 0) b.push(x, y);
+            }
+            const names = new Map();
+            const netWords = words.filter(w => w.kind === 'net' && !meowRef(w.text));
+            for (const w of netWords) {
+                const hh = Math.max(12, w.y1 - w.y0);
+                let bestN = 0, bestD = 2.3 * hh;
+                const test = (x, y, n) => {
+                    const dx = Math.max(0, w.x0 - x, x - w.x1), dy = Math.max(0, w.y0 - y, y - w.y1);
+                    const dd = Math.hypot(dx, dy); if (dd < bestD) { bestD = dd; bestN = n; }
+                };
+                for (const t of terminals) {
+                    const nn = t.nets[0].net;
+                    for (let k = 0; k < t.redPx.length; k += 6) test(t.redPx[k], t.redPx[k + 1], nn);
+                }
+                for (const [n, pts] of netBox) for (let k = 0; k < pts.length; k += 4) test(pts[k], pts[k + 1], n);
+                if (bestN) { const arr = names.get(bestN) || []; arr.push(w.text); names.set(bestN, arr); }
+            }
+            const POWER = /^(VCC|VDD|VIN|VBAT|\+\d+V?|\d+V\d?|V\+)$/;
+            const netName = new Map(); let free = 0;
+            const order = [...new Set([...netBox.keys()])].sort((a, b) => netBox.get(a)[0] - netBox.get(b)[0] || netBox.get(a)[1] - netBox.get(b)[1]);
+            for (const n of order) {
+                const arr = names.get(n);
+                netName.set(n, arr ? (arr.find(a => POWER.test(a)) || arr[0]) : null);
+            }
+            // identyczne nazwy = jeden węzeł
+            const alias = new Map();
+            for (const [n, nm] of netName) if (nm) { if (alias.has(nm)) alias.set(n, alias.get(nm)); else alias.set(nm, n), alias.set(n, n); }
+            const canon = n => alias.has(n) ? alias.get(n) : n;
+            const finalName = new Map();
+            for (const n of order) {
+                const c = canon(n);
+                if (!finalName.has(c)) finalName.set(c, netName.get(c) || netName.get(n) || `N${++free}`);
+            }
+            const nm = n => finalName.get(canon(n));
+            // wyprowadzenia
+            const out = [];
+            for (const c of comps) {
+                const sy = c.sym, vertical = sy.h >= sy.w;
+                const key = p => vertical ? p.y : p.x;
+                let nets = sy.nets.slice().sort((a, b) => key(a) - key(b));
+                const pins = {};
+                if (c.kind === 'T') {
+                    if (nets.length < 3) { out.push({ ref: c.ref, pins: null, value: c.value || null }); continue; }
+                    // dwa najdalsze końce = kolektor i emiter, trzeci = baza
+                    let bestPair = null, bd = -1;
+                    for (let i = 0; i < nets.length; i++) for (let j = i + 1; j < nets.length; j++) {
+                        const dd = Math.hypot(nets[i].x - nets[j].x, nets[i].y - nets[j].y); if (dd > bd) { bd = dd; bestPair = [i, j]; }
+                    }
+                    const base = nets.find((_, i) => !bestPair.includes(i));
+                    const ends = bestPair.map(i => nets[i]);
+                    // emiter = koniec ze strzałką (więcej czerwonych pikseli w pobliżu końcówki)
+                    const mass = e => { let m = 0; for (let k = 0; k < sy.redPx.length; k += 2) if (Math.hypot(sy.redPx[k] - e.x, sy.redPx[k + 1] - e.y) <= 0.3 * Math.max(sy.w, sy.h)) m++; return m; };
+                    const e0 = mass(ends[0]), e1 = mass(ends[1]);
+                    const emit = e0 >= e1 ? ends[0] : ends[1], coll = emit === ends[0] ? ends[1] : ends[0];
+                    pins.C = nm(coll.net); pins.B = nm(base.net); pins.E = nm(emit.net);
+                } else {
+                    if (nets.length < 2) { out.push({ ref: c.ref, pins: null, value: c.value || null }); continue; }
+                    nets = [nets[0], nets[nets.length - 1]];
+                    if (c.kind === 'D') {
+                        // dioda: między dwiema szerokimi kreskami (podstawa trójkąta i kreska katody) trójkąt jest szeroki przy podstawie (anoda)
+                        const lo = vertical ? sy.y0 : sy.x0, len = (vertical ? sy.h : sy.w) + 1, mn = new Array(len).fill(1e9), mx = new Array(len).fill(-1e9);
+                        for (let k = 0; k < sy.redPx.length; k += 2) {
+                            const a = (vertical ? sy.redPx[k + 1] : sy.redPx[k]) - lo, q = vertical ? sy.redPx[k] : sy.redPx[k + 1];
+                            if (q < mn[a]) mn[a] = q; if (q > mx[a]) mx[a] = q;
+                        }
+                        const wid = mn.map((v, a) => (mx[a] >= v ? mx[a] - v + 1 : 0)), maxW = Math.max(...wid);
+                        const wide = []; wid.forEach((v, a) => { if (v >= 0.8 * maxW) wide.push(a); });
+                        let anodeFirst = true;
+                        if (wide.length >= 2) {
+                            const p1 = wide[0], p2 = wide[wide.length - 1], avg = (a, b) => { let s = 0, n = 0; for (let t = Math.min(a, b); t <= Math.max(a, b); t++) { if (t >= 0 && t < len) { s += wid[t]; n++; } } return n ? s / n : 0; };
+                            anodeFirst = avg(p1 + 3, p1 + 7) > avg(p2 - 7, p2 - 3);
+                        }
+                        pins.A = nm((anodeFirst ? nets[0] : nets[1]).net); pins.K = nm((anodeFirst ? nets[1] : nets[0]).net);
+                    } else if (c.kind === 'BT') {
+                        pins['+'] = nm(nets[0].net); pins['-'] = nm(nets[1].net);
+                    } else { pins['1'] = nm(nets[0].net); pins['2'] = nm(nets[1].net); }
+                }
+                out.push({ ref: c.ref, pins, value: c.value || null });
+            }
+            return { comps: out, netNames: [...finalName.values()], found: comps.length };
+        }
+
         // ---------- ekran kroków ----------
         function meowRender() {
             const n = meow.steps.length, done = meow.steps.filter(s => s.done).length;
@@ -1865,6 +2386,7 @@
             card.innerHTML = `<div class="meow-stepno">KROK ${meow.cur + 1} z ${n}${s.done ? ' · ✔ ' + esc(s.how) : ''}</div>
                 <div class="meow-stepname">${esc(meowStepName(s))}</div>
                 <div class="meow-stepval">${esc(meowValueText(s))}</div>
+                ${meowWireText(s) ? `<div class="meow-wire">🔌 ${esc(meowWireText(s))}</div>` : ''}
                 ${s.polar ? '<div class="hint" style="text-align:left">⚠ Elektrolit: pasek na obudowie = minus.</div>' : ''}`;
             document.getElementById('meow-code-row').hidden = !needCode;
             const inp = document.getElementById('meow-code');
@@ -2112,7 +2634,7 @@
                 meow.started = true;
                 if (meowLoad()) {
                     document.getElementById('meow-run').hidden = false;
-                    document.getElementById('meow-list').value = meow.steps.map(s => `${s.ref} ${s.value || ''}`.trim()).join('\n');
+                    document.getElementById('meow-list').value = meow.steps.map(meowLine).join('\n');
                     meowRender();
                     meowSetStatus('Przywrócono ostatnią listę kroków.');
                 } else meowBubble('Wgraj zdjęcie schematu, plik z listą albo dotknij „Przykład”.');
@@ -2146,6 +2668,8 @@
                 <li><b>🖼 Wgraj plik</b> - obraz schematu (JPG/PNG) albo plik .txt / .csv z listą.</li>
                 <li><b>⭐ Przykład</b> - gotowy układ, żeby wypróbować aplikację.</li>
                 <li>Odczyt oznaczeń ze zdjęcia (R1, C2, T1…) wymaga internetu przy pierwszym użyciu i <b>nie jest nieomylny</b>. Po odczycie <b>sprawdź listę</b>: w polu „Lista elementów” popraw literówki i braki, po jednym elemencie w linii (np. <b>R1 1k</b>, <b>C2 100nF</b>, <b>T1 BC547</b>) i dotknij „Zbuduj kroki z listy”.</li></ul>
+                <h4>Połączenia ze schematu</h4>
+                <p>Przy <b>kolorowym schemacie</b> (np. z programu EAGLE: zielone przewody, czerwone symbole) M.E.O.W. czyta też połączenia i mówi, <b>co gdzie włożyć</b>: do której szyny (czerwona = zasilanie, niebieska = masa) albo której kolumny płytki stykowej. Kolumna to 5 połączonych dziurek, a każdy węzeł schematu dostaje własną kolumnę. Połączenia są w liście jako <b>R1 120R &gt; 1=VCC 2=N1</b>, <b>LED1 &gt; A=N1 K=GND</b> (A = anoda, K = katoda), <b>T1 BC547 &gt; C=N2 B=N3 E=GND</b>. <b>Zawsze porównaj z własnym schematem</b> i popraw w liście, jeśli coś się nie zgadza. Przy czarno-białych zdjęciach połączeń nie odczytuję: dopisz je ręcznie w liście albo użyj przykładów.</p>
                 <h4>2. Kroki</h4>
                 <p>Elementy są ułożone w sensownej kolejności montażu (rezystory, diody, cewki, kondensatory, tranzystory, elektrolity, złącza, zasilanie). Aktualny krok jest podświetlony. Dotknij dowolnego kroku, by do niego przejść. M.E.O.W. czyta każdy krok na głos po polsku. <b>🔇</b> wycisza głos, <b>🔁 Powtórz</b> czyta krok jeszcze raz.</p>
                 <h4>3. Sprawdzanie elementu kamerą</h4>
@@ -2157,7 +2681,7 @@
                 <p>Dotknij <b>🎤 Mikrofon</b> (działa w Chrome na telefonie, trzeba zezwolić na mikrofon). Komendy: <b>„sprawdź element”</b> albo <b>„czy to jest ten element?”</b>, <b>„dalej”</b>, <b>„powtórz”</b>, <b>„wstecz”</b>, <b>„zatwierdź”</b>, <b>„pomiń”</b>, <b>„cisza”</b>. To samo możesz wpisać w polu tekstowym.</p>
                 <p>Kamera może się mylić (światło, odblaski), więc <b>w razie wątpliwości porównaj element sam</b>. Przed lutowaniem odłącz zasilanie.</p>`,
             c: `<h3>C - kondensatory</h3>
-                <p>Ta zakładka czyta <b>tylko kondensatory z kodem lub napisem</b>: ceramiczne i foliowe (np. <b>104K</b>, <b>2A104J</b>) oraz elektrolityczne (np. <b>100uF 25V</b>). Kondensatory bez żadnych oznaczeń trzeba zmierzyć miernikiem.</p>
+                <p>Ta zakładka czyta <b>tylko kondensatory z kodem lub napisem</b>: ceramiczne i foliowe (np. <b>104K</b>, <b>2A104J</b>) oraz foliowe z zapisem dziesiętnym (np. <b>.1K</b>, <b>0.22</b>, <b>n47</b>). Elektrolitów ta zakładka nie czyta (mają napis µF i V: przepisz go z obudowy). Kondensatory bez żadnych oznaczeń trzeba zmierzyć miernikiem.</p>
                 <p><b>AUTO:</b> skieruj aparat na napis z odległości ok. 10-15 cm i trzymaj nieruchomo. Aplikacja czyta napis na żywo własnym czytnikiem znaków (działa bez internetu, także pod kątem i do góry nogami) i sama zatrzymuje obraz, gdy ten sam odczyt powtórzy się kilka razy. Po ok. 25 s bez odczytu robi zdjęcie, a Ty poprawiasz kod.</p>
                 <p><b>MANUAL:</b> bez kamery. Wpisujesz kod albo wybierasz cyfry z list.</p>
                 <p>🤖 Odczyt bywa błędny przy drobnym, błyszczącym lub wytłoczonym druku, więc <b>zawsze porównaj z elementem</b>.</p>
@@ -2167,7 +2691,7 @@
                 <li>Jednolite, matowe tło. Telefon oprzyj o coś, bo drżenie rozmywa małe litery. Nie fotografuj ekranu (siatka pikseli psuje odczyt).</li></ul>
                 <h4>Przykłady zapisów</h4>
                 <ul><li><b>104K</b> = 100 nF, ±10%; <b>22</b> = 22 pF; <b>4n7</b> = 4,7 nF</li>
-                <li><b>2A104J</b> = 100 nF, 100 V, ±5%</li><li><b>100uF 25V</b> = elektrolit; pasek zwykle oznacza minus</li></ul>
+                <li><b>2A104J</b> = 100 nF, 100 V, ±5%</li><li>foliowe: <b>.1K</b> = 0,1 µF ±10%; <b>0.22</b> = 0,22 µF; <b>n47</b> = 0,47 nF; <b>224J 100V</b> = 220 nF</li></ul>
                 <p>Przed dotknięciem elementów upewnij się, że układ jest odłączony, a kondensator rozładowany.</p>`,
             l: `<h3>L - cewki (dławiki)</h3>
                 <p>Ta zakładka czyta <b>tylko cewki z kodem</b>: SMD (np. <b>101</b>, <b>4R7</b>) i osiowe z drukowanym kodem lub napisem. Cewek z kolorowymi paskami ani <b>cewek powietrznych bez obudowy</b> nie czyta (te nie mają kodu: użyj <b>kalkulatora zwojów w Asystencie</b> albo miernika RLC).</p>
@@ -2237,9 +2761,11 @@
             if ((m = code.match(/^(\d\d)([0-689])$/))) {
                 const exp = Number(m[2]);
                 value = Number(m[1]) * (exp === 8 ? 0.01 : exp === 9 ? 0.1 : 10 ** exp) * 1e-12;
-            } else if (/^\d{1,2}$/.test(code)) value = Number(code) * 1e-12;
+            } else if ((m = code.match(/^(\d*\.\d+)$/))) value = Number(m[1]) * 1e-6;   // foliowe: .1 / 0.22 = µF
+            else if ((m = code.match(/^([PNU])(\d+)$/))) value = Number('0.' + m[2]) * UNIT[m[1].toLowerCase()];   // n47 = 0,47 nF, u1 = 0,1 µF
+            else if (/^\d{1,2}$/.test(code)) value = Number(code) * 1e-12;
             else if ((m = code.match(/^(\d*)R(\d+)$/))) value = Number(`${m[1] || 0}.${m[2]}`) * 1e-12;
-            else if ((m = code.match(/^(\d+(?:\.\d+)?) ?([PNU])F?$/))) value = Number(m[1]) * UNIT[m[2].toLowerCase()];
+            else if ((m = code.match(/^(\d*\.?\d+) ?([PNU])F?$/))) value = Number(m[1]) * UNIT[m[2].toLowerCase()];
             else if ((m = code.match(/^(\d+)([PNU])(\d+)F?$/))) value = Number(`${m[1]}.${m[3]}`) * UNIT[m[2].toLowerCase()];
             return value > 0 ? { value, tol: tol && CAP_TOL[tol], volt } : null;
         }
@@ -2451,7 +2977,7 @@
 
         // spójne obszary (8 sąsiadów); zwraca listę {pix, x0,y0,x1,y1, area}
         function glBlobs(ink, W, H) {
-            const seen = new Uint8Array(W * H), blobs = [], stack = new Int32Array(W * H);
+            const seen = new Uint8Array(W * H), blobs = [], specks = [], stack = new Int32Array(W * H);
             const maxS = Math.min(W, H) * 0.6, minS = Math.max(8, Math.min(W, H) * 0.035);
             for (let s = 0; s < W * H; s++) {
                 if (!ink[s] || seen[s]) continue;
@@ -2472,16 +2998,18 @@
                     }
                 }
                 const bw = x1 - x0 + 1, bh = y1 - y0 + 1, size = Math.max(bw, bh);
+                if (!touch && size >= 3 && size < minS && n >= 5 && Math.min(bw, bh) / size > 0.5 && n / (bw * bh) > 0.5 && specks.length < 400) specks.push({ cx: pix.reduce((a, p) => a + p % W, 0) / n, cy: pix.reduce((a, p) => a + ((p / W) | 0), 0) / n, size });
                 if (touch || size < minS || size > maxS || n < 14) continue;
                 if (n / (bw * bh) < 0.1 || Math.min(bw, bh) / size < 0.06) continue;
                 blobs.push({ pix, x0, y0, x1, y1, bw, bh, size, area: n, cx: pix.reduce((a, p) => a + p % W, 0) / n, cy: pix.reduce((a, p) => a + ((p / W) | 0), 0) / n });
             }
+            blobs.specks = specks;
             return blobs;
         }
 
         // linie tekstu: ciągi plam o podobnej wielkości, leżących na jednej prostej (dowolny kąt)
         function glChains(blobs) {
-            const bl = blobs.sort((a, b) => b.area - a.area).slice(0, 70);
+            const bl = blobs.slice().sort((a, b) => b.area - a.area).slice(0, 70);
             const seen = new Set(), chains = [];
             for (let i = 0; i < bl.length; i++) for (let j = i + 1; j < bl.length; j++) {
                 const A = bl[i], B = bl[j];
@@ -2528,7 +3056,7 @@
                 const x = Math.floor((u - u0) * k) + 1, y = Math.floor((v - v0) * k) + 1;
                 for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) m[Math.min(h - 1, y + dy) * w + Math.min(w - 1, x + dx)] = 1;
             }
-            return { m, w, h, vh: v1 - v0 + 1 };
+            return { m, w, h, vh: v1 - v0 + 1, uc: blob.cx * ca + blob.cy * sa, vc: -blob.cx * sa + blob.cy * ca, u0, u1, v0, v1 };
         }
 
         // wzorce kodów: D cyfra, T tolerancja, V litera napięcia (0J,1A..), pozostałe litery dosłownie
@@ -2537,30 +3065,37 @@
             'T': 'BCDFGJKMZ', 'F': 'FGJKM', 'Q': 'NPU', 'W': 'NU', 'X': '012'
         };
         const GL_PATTERNS = {
-            c: ['DDD', 'DDDT', 'XVDDD', 'XVDDDT', 'DQD', 'DDQ', 'DQDD', 'DRD', 'RDD', 'DQDT', 'DDQT'],
+            c: ['DDD', 'DDDT', 'XVDDD', 'XVDDDT', 'DQD', 'DDQ', 'DQDD', 'DRD', 'RDD', 'DQDT', 'DDQT', 'QD', 'QDD', 'QDT', 'QDDT',
+                '.D', '.DD', '.DDD', '.DT', '.DDT', '.DDDT', 'D.D', 'D.DD', 'D.DDD', 'D.DT', 'D.DDT', 'D.DDDT'],
             l: ['DDD', 'DDDF', 'DRD', 'DRDF', 'RDD', 'RDDF', 'DWD', 'DDWH', 'DWH', 'DWDH']
         };
-        function glDecode(probs, kind) {
-            // probs: lista wektorów (po jednym na znak). Szukamy najlepszego wzorca na ciągłym wycinku.
+        function glDecode(probs, kind, dots) {
+            // probs: lista wektorów (po jednym na znak); dots[k] = czy tuż przed znakiem k jest kropka dziesiętna
             let best = null;
             const n = probs.length;
             for (const pat of GL_PATTERNS[kind]) {
-                const L = pat.length;
+                const toks = pat.split('');
+                const L = toks.filter(t => t !== '.').length;
                 for (let st = 0; st + L <= n; st++) {
-                    let code = '', sum = 0, minp = 1;
-                    for (let k = 0; k < L; k++) {
-                        const set = GL_SETS[pat[k]] || pat[k];
+                    let code = '', sum = 0, k = 0, dotOk = true;
+                    for (const t of toks) {
+                        if (t === '.') { if (!(dots && dots[st + k])) { dotOk = false; break; } code += '.'; sum += Math.log(0.85); continue; }
+                        const set = GL_SETS[t] || t;
                         let bp = 0, bc = '';
                         for (const ch of set) { const p = probs[st + k][GL_CLASSES.indexOf(ch)]; if (p > bp) { bp = p; bc = ch; } }
-                        sum += Math.log(Math.max(bp, 1e-4)); minp = Math.min(minp, bp); code += bc;
+                        sum += Math.log(Math.max(bp, 1e-4)); code += bc; k++;
                     }
-                    // krótszy wycinek z tego samego ciągu: kara za znaki pominięte po bokach (to raczej inny napis)
+                    if (!dotOk) continue;
+                    const hasDot = pat.includes('.');
+                    if (!hasDot && dots) {   // kropka w środku, a wzorzec jej nie ma = to raczej liczba dziesiętna
+                        for (let q = st; q < st + L; q++) if (dots[q] && (q > st || true)) { sum += Math.log(0.4); break; }
+                    }
+                    const cnt = L + (hasDot ? 1 : 0);
                     const skipped = n - L;
-                    let conf = Math.exp(sum / L) * (skipped ? 0.92 : 1);
-                    if (L === 3 && /^\d{3}$/.test(code) && skipped === 0) conf *= 1.0;
+                    const conf = Math.exp(sum / cnt) * (skipped ? 0.92 : 1);
                     if (kind === 'l' && /^\d{3}$/.test(code) && Number(code[2]) > 6) continue;
                     if (kind === 'c' && /^[BCDFGJKMZ]/.test(code)) continue;
-                    if (!best || conf > best.conf) best = { code: code.replace(/^(\d)([A-Z])(\d{3})/, '$1$2$3'), conf, minp, start: st, len: L };
+                    if (!best || conf > best.conf) best = { code, conf, minp: 1, start: st, len: L };
                 }
             }
             return best;
@@ -2585,15 +3120,24 @@
                     for (const flip of [false, true]) {
                         const seq = flip ? ordered.slice().reverse() : ordered;
                         const ang = flip ? base + Math.PI : base;
-                        const probs = [], hs = [];
+                        const probs = [], hs = [], ums = [];
                         for (const b of seq) {
                             const um = glMaskUpright(b, W, ang);
                             const f = glFeatures(um.m, um.w, um.h);
                             if (!f) { probs.push(null); continue; }
-                            probs.push(glForward(f)); hs.push(um.vh);
+                            probs.push(glForward(f)); hs.push(um.vh); ums.push(um);
                         }
                         if (probs.some(p => !p)) continue;
-                        const d = glDecode(probs, kind);
+                        // kropki dziesiętne: małe plamki tuż przed znakiem, przy jego dolnej krawędzi
+                        const dots = ums.map((um, k) => {
+                            const left = um.uc + um.u0, h = um.vh;
+                            const from = k ? ums[k - 1].uc + ums[k - 1].u1 : left - 1.0 * h;
+                            return (blobs.specks || []).some(sp => {
+                                const su = sp.cx * Math.cos(ang) + sp.cy * Math.sin(ang), sv = -sp.cx * Math.sin(ang) + sp.cy * Math.cos(ang);
+                                return su > from - 0.05 * h && su < left + 0.1 * h && sv > um.vc + um.v0 + 0.55 * h && sv < um.vc + um.v1 + 0.35 * h && sp.size < 0.4 * h && sp.size > 0.08 * h;
+                            });
+                        });
+                        const d = glDecode(probs, kind, dots);
                         if (!d) continue;
                         const part = hs.slice(d.start, d.start + d.len);
                         const hmax = Math.max(...part), hmin = Math.min(...part);
@@ -2696,20 +3240,6 @@
                                     return;
                                 }
                             }
-                            // 2) Tesseract jako dodatek (m.in. elektrolity "100uF 25V"), tylko gdy jest już pobrany
-                            if (activeTab === 'c' && step % 4 === 0 && ocrWorkerPromise) {
-                                const worker = await ocrWorkerPromise;
-                                const crop = cropCanvas(0.5, 0.5, 1.6, 640, 640, frame);
-                                const rot = resolveRot(crop, 0);
-                                const { data } = await worker.recognize(prepareForOcr(crop, rot === null ? 0 : rot, false, false, 0, false));
-                                if (!alive()) return;
-                                const parsed = parseOcr(data.text || '', activeTab, data.words);
-                                if (parsed && parsed.type === 'electrolytic' && parsed.score >= 4) {
-                                    parsed.raw = (data.text || '').trim().replace(/\s+/g, ' ');
-                                    await handleComponentFound(frame, parsed);
-                                    return;
-                                }
-                            }
                         } catch (err) {
                             console.error('OCR:', err);
                             failedAt = Date.now();
@@ -2777,11 +3307,7 @@
         function renderComponentCard() {
             const type = compKindType();
             const chips = COMP_EXAMPLES[type].map(c => `<button onclick="setCompCode('${c}')">${c}</button>`).join('');
-            const typeSelect = activeTab === 'c' ? `<label class="cap-label">Typ kondensatora
-                    <select id="comp-type" onchange="setCompType(this.value)">
-                        <option value="ceramic"${type === 'ceramic' ? ' selected' : ''}>Ceramiczny / foliowy (kod)</option>
-                        <option value="electrolytic"${type === 'electrolytic' ? ' selected' : ''}>Elektrolityczny (napis µF i V)</option>
-                    </select></label>` : '';
+            const typeSelect = '';   // elektrolity usunięte z zakładki C: ta zakładka czyta tylko kody ceramicznych i foliowych
             const photo = capFrame ? `
                 <canvas id="cap-preview" width="640" height="320" aria-label="Powiększony fragment zdjęcia"></canvas>
                 <div id="ocr-status" class="info-row" style="font-size: 13px;" aria-live="polite">${ocrStatusText}</div>
@@ -3175,7 +3701,7 @@
             const voltMatch = up.match(/(\d{1,3}(?:[.,]\d)?)\s*(?:WV|VDC|V)\b/);
             const volt = voltMatch ? Number(voltMatch[1].replace(',', '.')) : null;
 
-            if (kind === 'c') {   // elektrolit: pojemność z jednostką µF i napięcie
+            if (false) {   // (wyłączone) elektrolit: pojemność z jednostką µF i napięcie
                 const upD = up.replace(/[OQDILSBZG\d.,]+(?=\s*[UHL]?F\b)/g, m => realDigits(m) >= 1 ? digitize(m) : m);
                 const cap = upD.match(/(\d+(?:[.,]\d+)?)\s*([UHLP])?\s*F\b/);   // OCR często czyta µ jako p
                 if (cap) {
