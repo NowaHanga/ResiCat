@@ -463,15 +463,15 @@
         @keyframes ear-twitch-r { 0%, 40%, 100% { transform: rotate(0); } 50% { transform: rotate(9deg); } 58% { transform: rotate(-3deg); } 66% { transform: rotate(6deg); } 74% { transform: rotate(0); } }
         @keyframes whisk-l { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
         @keyframes whisk-r { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-5deg); } }
-        /* czytanie: okulary, przymknięte powieki i źrenice jadące po linijce tekstu */
-        .cat-container #eyes-reading, .cat-container #glasses { display: none; }
+        /* czytanie: przymrużone oczy i źrenice jadące po linijce tekstu */
+        .cat-container #eyes-reading { display: none; }
         .cat-container.reading #eyebrows-searching { transform: translateY(5px); transition: transform 0.3s; }
         .cat-container.reading .rpupil { animation: read-line 2.4s linear infinite; }
         .cat-container.reading #eyes-reading .eye-r2, .cat-container.reading #eyes-reading .eye-l2 { transform-box: fill-box; transform-origin: 50% 50%; animation: read-blink 5s ease-in-out infinite; }
         @keyframes read-line {
-            0% { transform: translate(-8px, -2px); } 42% { transform: translate(8px, -2px); }
-            46% { transform: translate(-8px, 3px); } 88% { transform: translate(8px, 3px); }
-            92%, 100% { transform: translate(-8px, -2px); }
+            0% { transform: translate(-11px, -1px); } 42% { transform: translate(11px, -1px); }
+            46% { transform: translate(-11px, 1px); } 88% { transform: translate(11px, 1px); }
+            92%, 100% { transform: translate(-11px, -1px); }
         }
         @keyframes read-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.15); } }
         @media (prefers-reduced-motion: reduce) {
@@ -574,36 +574,22 @@
             </g>
 
             <defs>
-                <clipPath id="clip-eye-l"><circle cx="70" cy="82" r="21"/></clipPath>
-                <clipPath id="clip-eye-r"><circle cx="160" cy="82" r="21"/></clipPath>
+                <clipPath id="clip-eye-l"><path d="M 44 84 Q 70 70 96 84 Q 70 94 44 84 Z"/></clipPath>
+                <clipPath id="clip-eye-r"><path d="M 134 84 Q 160 70 186 84 Q 160 94 134 84 Z"/></clipPath>
             </defs>
             <g id="eyes-reading">
                 <g class="eye-l2">
-                    <circle cx="70" cy="82" r="25" fill="var(--accent-blue)"/>
-                    <circle cx="70" cy="82" r="21" fill="var(--bg-color)"/>
-                    <g clip-path="url(#clip-eye-l)">
-                        <g class="rpupil"><circle cx="70" cy="88" r="10" fill="var(--accent-blue)"/><circle cx="66" cy="84" r="3.5" fill="#ffffff"/></g>
-                        <rect x="40" y="56" width="60" height="19" fill="var(--bg-color)"/>
-                    </g>
-                    <path d="M 46 75 L 94 75" stroke="var(--accent-blue)" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M 44 84 Q 70 70 96 84 Q 70 94 44 84 Z" fill="var(--bg-color)"/>
+                    <g clip-path="url(#clip-eye-l)"><g class="rpupil"><circle cx="70" cy="83" r="8" fill="var(--accent-blue)"/><circle cx="67" cy="81" r="2.5" fill="#ffffff"/></g></g>
+                    <path d="M 44 84 Q 70 70 96 84" fill="none" stroke="var(--accent-blue)" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M 48 86 Q 70 95 92 86" fill="none" stroke="var(--accent-blue)" stroke-width="3.5" stroke-linecap="round"/>
                 </g>
                 <g class="eye-r2">
-                    <circle cx="160" cy="82" r="25" fill="var(--accent-blue)"/>
-                    <circle cx="160" cy="82" r="21" fill="var(--bg-color)"/>
-                    <g clip-path="url(#clip-eye-r)">
-                        <g class="rpupil"><circle cx="160" cy="88" r="10" fill="var(--accent-blue)"/><circle cx="156" cy="84" r="3.5" fill="#ffffff"/></g>
-                        <rect x="130" y="56" width="60" height="19" fill="var(--bg-color)"/>
-                    </g>
-                    <path d="M 136 75 L 184 75" stroke="var(--accent-blue)" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M 134 84 Q 160 70 186 84 Q 160 94 134 84 Z" fill="var(--bg-color)"/>
+                    <g clip-path="url(#clip-eye-r)"><g class="rpupil"><circle cx="160" cy="83" r="8" fill="var(--accent-blue)"/><circle cx="157" cy="81" r="2.5" fill="#ffffff"/></g></g>
+                    <path d="M 134 84 Q 160 70 186 84" fill="none" stroke="var(--accent-blue)" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M 138 86 Q 160 95 182 86" fill="none" stroke="var(--accent-blue)" stroke-width="3.5" stroke-linecap="round"/>
                 </g>
-            </g>
-
-            <g id="glasses" fill="none" stroke="var(--accent-pink)" stroke-width="3" stroke-linecap="round">
-                <circle cx="70" cy="84" r="31"/>
-                <circle cx="160" cy="84" r="31"/>
-                <path d="M 101 82 Q 115 74 129 82"/>
-                <path d="M 39 80 L 28 74"/>
-                <path d="M 191 80 L 202 74"/>
             </g>
 
             <g id="eyes-found" style="display: none;">
@@ -1343,7 +1329,6 @@
             if (cat.classList.contains('found')) on = false;
             cat.classList.toggle('reading', !!on);
             document.getElementById('eyes-reading').style.display = on ? 'block' : 'none';
-            document.getElementById('glasses').style.display = on ? 'block' : 'none';
             if (on) document.getElementById('eyes-searching').style.display = 'none';
             else if (!cat.classList.contains('found')) document.getElementById('eyes-searching').style.display = 'block';
         }
@@ -1482,7 +1467,7 @@
                 <p>Ta zakładka czyta <b>tylko kondensatory z kodem lub napisem</b>: ceramiczne i foliowe (np. <b>104K</b>, <b>2A104J</b>) oraz elektrolityczne (np. <b>100uF 25V</b>). Kondensatory bez żadnych oznaczeń trzeba zmierzyć miernikiem.</p>
                 <p><b>AUTO:</b> skieruj aparat na napis z odległości ok. 10-15 cm i trzymaj nieruchomo. Aplikacja czyta napis na żywo własnym czytnikiem znaków (działa bez internetu, także pod kątem i do góry nogami) i sama zatrzymuje obraz, gdy ten sam odczyt powtórzy się kilka razy. Po ok. 25 s bez odczytu robi zdjęcie, a Ty poprawiasz kod.</p>
                 <p><b>MANUAL:</b> bez kamery. Wpisujesz kod albo wybierasz cyfry z list.</p>
-                <p>🤖 Odczyt bywa błędny przy drobnym, błyszczącym lub wytłoczonym druku, więc <b>zawsze porównaj z elementem</b>. Przycisk „Czytaj z widocznego fragmentu” czyta tylko powiększony kawałek zdjęcia.</p>
+                <p>🤖 Odczyt bywa błędny przy drobnym, błyszczącym lub wytłoczonym druku, więc <b>zawsze porównaj z elementem</b>.</p>
                 <h4>Jak ustawić element, żeby napis był czytelny?</h4>
                 <ul><li>Napis skieruj do kamery i wypełnij nim ramkę. Poczekaj chwilę na ostrość.</li>
                 <li>Światło rozproszone z boku. Błyszcząca obudowa potrafi dać odblask, który zakrywa cyfry: zmień kąt.</li>
@@ -2049,7 +2034,7 @@
 
         let compType = 'ceramic';     // tylko dla zakładki C: ceramic | electrolytic
         let capFrame = null;
-        let capView = { cx: 0.5, cy: 0.5, zoom: 2.5 };
+        let capView = { cx: 0.5, cy: 0.5, zoom: 1.2 };
 
         // preset: wynik odczytu na żywo; null = nie udało się odczytać (zdjęcie do ręcznego poprawienia)
         async function handleComponentFound(frame, preset) {
@@ -2059,17 +2044,16 @@
             pvPrev = null;
             await freezeUI(frame, preset ? 'MAM!!!' : 'POPRAW');
             capFrame = frame;
-            capView = { cx: 0.5, cy: 0.5, zoom: 2.5 };
+            capView = { cx: 0.5, cy: 0.5, zoom: 1.2 };
             ocrStatusText = '';
             if (preset && activeTab === 'c') compType = preset.type;
             document.getElementById('model-status').innerText = preset ? 'Odczytano z kamery' : 'Nie widzę kodu - przybliż napis suwakiem albo wpisz kod';
             renderComponentCard();
             if (preset) {
                 setCompCode(preset.code);
-                const confidence = preset.score >= 4 ? 'wysoka' : preset.score >= 3 ? 'średnia' : 'niska';
-                setOcrStatus(`🤖 Odczytano automatycznie: <b>${preset.code}</b>. Pewność: ${confidence}. <b>Porównaj z napisem na elemencie</b> i popraw, jeśli trzeba.`);
+                setOcrStatus(confMsg(preset));
             } else {
-                setOcrStatus('⚠️ Nie udało się odczytać kodu. Ta zakładka czyta tylko elementy z kodem lub napisem. Przybliż napis suwakiem i naciśnij „Czytaj z widocznego fragmentu”, albo wpisz kod.');
+                setOcrStatus('⚠️ Nie udało się odczytać kodu. Ta zakładka czyta tylko elementy z kodem lub napisem. Wpisz kod z elementu w polu poniżej.');
             }
         }
 
@@ -2107,9 +2091,6 @@
                     </select></label>` : '';
             const photo = capFrame ? `
                 <canvas id="cap-preview" width="640" height="320" aria-label="Powiększony fragment zdjęcia"></canvas>
-                <label class="cap-label">Powiększenie <input type="range" id="cap-zoom" min="1" max="6" step="0.1" value="${capView.zoom}"></label>
-                <div class="info-row" style="font-size: 12px; color: var(--text-muted);">Przeciągnij palcem po obrazie, by go przesunąć.</div>
-                <button class="mini-btn" onclick="rereadFromView()">🔍 Czytaj z widocznego fragmentu</button>
                 <div id="ocr-status" class="info-row" style="font-size: 13px;" aria-live="polite">${ocrStatusText}</div>
                 <hr style="border: 0; border-top: 1px solid #33334d; margin: 6px 0;">` : '';
             document.getElementById('info-content').innerHTML = `
@@ -2203,23 +2184,7 @@
             ctx.drawImage(capFrame, w * capView.cx - sw / 2, h * capView.cy - sh / 2, sw, sh, 0, 0, c.width, c.height);
         }
 
-        function bindPreview() {
-            const c = document.getElementById('cap-preview');
-            drawPreview();
-            document.getElementById('cap-zoom').oninput = e => { capView.zoom = Number(e.target.value); drawPreview(); };
-            let drag = null;
-            c.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); };
-            c.onpointermove = e => {
-                if (!drag) return;
-                const rect = c.getBoundingClientRect();
-                const k = Math.min(capFrame.width, capFrame.height) * ROI_FRACTION / capView.zoom / rect.width;   // piksele źródła na piksel ekranu
-                capView.cx = Math.min(1, Math.max(0, capView.cx - (e.clientX - drag.x) * k / capFrame.width));
-                capView.cy = Math.min(1, Math.max(0, capView.cy - (e.clientY - drag.y) * k / capFrame.height));
-                drag = { x: e.clientX, y: e.clientY };
-                drawPreview();
-            };
-            c.onpointerup = c.onpointercancel = () => { drag = null; };
-        }
+        function bindPreview() { drawPreview(); }
 
         // =============== OCR: AUTOMATYCZNY ODCZYT NAPISU (C i L) ===============
         // Tesseract.js działa w przeglądarce. Pierwsze użycie pobiera bibliotekę i dane języka (potrzebny internet),
@@ -2228,6 +2193,13 @@
         let ocrWorkerPromise = null;
         let ocrJob = 0;               // unieważnia odczyt, gdy zrobiono nowe zdjęcie lub zmieniono zakładkę
         let ocrStatusText = '';
+
+        // komunikat: kod + pewność; poprawka = wpisanie kodu w polu
+        function confMsg(p) {
+            const pct = p.conf === null || p.conf === undefined ? null : Math.min(99, Math.max(1, Math.round(p.conf)));
+            const word = p.score >= 4 ? 'wysoka' : p.score >= 3 ? 'średnia' : 'niska';
+            return `🤖 Odczytano: <b>${p.code}</b><br>Pewność: <b>${word}</b>${pct !== null ? ` (${pct}%)` : ''}.<br>Jeśli kod na elemencie jest inny, wpisz go w polu poniżej.`;
+        }
 
         function setOcrStatus(html) {
             ocrStatusText = html;
@@ -2652,7 +2624,7 @@
             const best = result.best;
             if (!best) {
                 const seen = result.raws.length ? ` Widziałam: „${result.raws.slice(0, 2).join(' / ').slice(0, 60)}”.` : '';
-                setOcrStatus(`⚠️ Nie udało się odczytać kodu.${seen} Powiększ napis suwakiem i naciśnij „Czytaj z widocznego fragmentu”, popraw światło albo wpisz kod.`);
+                setOcrStatus(`⚠️ Nie udało się odczytać kodu.${seen} Wpisz kod z elementu w polu poniżej.`);
                 return;
             }
             if (activeTab === 'c' && best.type !== compType) {   // np. rozpoznano elektrolit
@@ -2660,13 +2632,12 @@
                 renderComponentCard();
             }
             const f = document.getElementById('comp-code');
-            const confidence = best.score >= 4 ? 'wysoka' : best.score >= 3 ? 'średnia' : 'niska';
             if (!overwrite && f.value.trim()) {
                 setOcrStatus(`🤖 Odczyt: <b>${best.code}</b> (nie nadpisano Twojego wpisu).`);
                 return;
             }
             setCompCode(best.code);
-            setOcrStatus(`🤖 Odczytano automatycznie: <b>${best.code}</b>. Pewność: ${confidence}. <b>Porównaj z napisem na elemencie</b> i popraw, jeśli trzeba. Surowy tekst: „${best.raw.slice(0, 50)}”.`);
+            setOcrStatus(confMsg(best));
         }
 
         async function runOcr(canvas, overwrite) {
@@ -2681,7 +2652,6 @@
             }
         }
 
-                function rereadFromView() { runOcr(cropCanvas(capView.cx, capView.cy, capView.zoom, 1280, 640), true); }
 
         // =============== ASYSTENT: ROZPOZNAWANIE PROŚBY ===============
         const NUM = '(\\d+(?:\\.\\d+)?)';
