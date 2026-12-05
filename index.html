@@ -360,7 +360,45 @@
         .tab-bar { margin-bottom: 4px; }
         .view { display: flex; flex-direction: column; align-items: center; width: 100%; }
         .tool-view { display: none; max-width: 340px; }
-        .tab-bar .mode-btn { padding: 8px 20px; }
+
+        /* ---------- M.E.O.W. ---------- */
+        .tab-bar .mode-btn { padding: 8px 12px; }
+        #meow-view { max-width: 360px; gap: 8px; }
+        .meow-card { background: var(--card-bg); border: 2px solid #33334d; border-radius: 16px; padding: 12px; box-sizing: border-box; }
+        .meow-title { font-weight: 900; letter-spacing: 3px; color: var(--accent-blue); font-size: 16px; }
+        .meow-title span { letter-spacing: 0; font-weight: 600; font-size: 12px; color: var(--text-muted); margin-left: 6px; }
+        .meow-load { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .meow-load .mini-btn { margin-top: 0; }
+        .filebtn { display: inline-block; }
+        #meow-sch { width: 100%; max-height: 140px; object-fit: contain; border-radius: 8px; margin-top: 8px; background: #fff; }
+        #meow-view textarea { width: 100%; box-sizing: border-box; min-height: 110px; background: var(--bg-color); color: var(--text-main); border: 2px solid #33334d; border-radius: 10px; padding: 8px; font: 14px/1.4 monospace; margin-top: 6px; }
+        #meow-view details summary { cursor: pointer; color: var(--accent-blue); font-size: 13px; margin-top: 8px; }
+        .meow-say { background: var(--bg-color); border-left: 4px solid var(--accent-blue); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.4; min-height: 20px; }
+        .meow-say.ok { border-color: var(--accent-mint); color: var(--accent-mint); }
+        .meow-say.bad { border-color: var(--accent-pink); color: var(--accent-pink); }
+        .meow-bar { height: 8px; background: #33334d; border-radius: 6px; overflow: hidden; margin: 6px 0; }
+        #meow-progress { height: 100%; width: 0; background: var(--accent-mint); transition: width .3s; }
+        .meow-stepno { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--text-muted); }
+        .meow-stepname { font-size: 18px; font-weight: 800; margin-top: 2px; }
+        .meow-stepval { font-size: 28px; font-weight: 900; color: var(--accent-yellow); margin: 2px 0 4px; }
+        .meow-cam { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #0d0d14; border-radius: 14px; border: 3px solid #33334d; overflow: hidden; }
+        .meow-guide { position: absolute; top: 50%; left: 50%; height: 70%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); border: 2px dashed var(--accent-yellow); border-radius: 8px; pointer-events: none; }
+        .meow-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .meow-btns .mini-btn, .meow-row .mini-btn { margin-top: 0; width: 100%; }
+        .meow-btns .primary { grid-column: 1 / -1; background: var(--accent-blue); color: #161622; font-size: 16px; padding: 12px; }
+        .meow-btns .primary:disabled { opacity: .6; }
+        #meow-mic.on { background: var(--accent-pink); color: #161622; border-color: var(--accent-pink); }
+        .meow-row { display: flex; gap: 6px; margin-top: 6px; }
+        .meow-row input { flex: 1; min-width: 0; }
+        #meow-view input[type=text] { width: 100%; box-sizing: border-box; background: var(--bg-color); color: var(--text-main); border: 2px solid #33334d; border-radius: 10px; padding: 10px; font-size: 16px; }
+        #meow-list-steps { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+        #meow-list-steps li { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; border: 2px solid transparent; font-size: 13px; cursor: pointer; }
+        #meow-list-steps li b { width: 22px; color: var(--text-muted); }
+        #meow-list-steps li span { flex: 1; }
+        #meow-list-steps li.done { color: var(--accent-mint); }
+        #meow-list-steps li.done span { text-decoration: line-through; opacity: .8; }
+        #meow-list-steps li.cur { border-color: var(--accent-blue); background: rgba(64, 196, 255, .1); }
+        #meow-heard { font-size: 12px; color: var(--text-muted); min-height: 16px; text-align: center; }
         [hidden] { display: none !important; }
         .wide { width: 100%; }
         .tool-view label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); margin: 6px 0; min-width: 0; }
@@ -516,6 +554,7 @@
             <button id="tab-c" class="mode-btn" onclick="showTab('c')">C</button>
             <button id="tab-l" class="mode-btn" onclick="showTab('l')">L</button>
             <button id="tab-helper" class="mode-btn" onclick="showTab('helper')">Asystent</button>
+            <button id="tab-meow" class="mode-btn" onclick="showTab('meow')">M.E.O.W.</button>
         </nav>
 
         <div id="mode-bar" class="mode-selector">
@@ -635,6 +674,44 @@
 
     <div id="model-status">Inicjalizacja aplikacji...</div>
     </main>
+
+    <section id="meow-view" class="view tool-view">
+        <div class="wide meow-card">
+            <div class="meow-title">M.E.O.W.<span>kopilot montażu</span></div>
+            <div class="meow-load">
+                <label class="mini-btn filebtn">📷 Zdjęcie schematu<input type="file" accept="image/*" capture="environment" hidden onchange="meowLoadFile(this)"></label>
+                <label class="mini-btn filebtn">🖼 Wgraj plik<input type="file" accept="image/*,.txt,.csv,text/plain" hidden onchange="meowLoadFile(this)"></label>
+                <button class="mini-btn" onclick="meowDemo()">⭐ Przykład</button>
+            </div>
+            <img id="meow-sch" alt="Wgrany schemat" hidden>
+            <div id="meow-ocr-status" class="hint" aria-live="polite"></div>
+            <details id="meow-list-box"><summary>Lista elementów (edytuj)</summary>
+                <textarea id="meow-list" spellcheck="false" placeholder="Jedna linia = jeden element:&#10;R1 1k&#10;C1 100nF&#10;T1 BC547"></textarea>
+                <button class="mini-btn" onclick="meowBuildFromText(true)">Zbuduj kroki z listy</button>
+            </details>
+        </div>
+        <div id="meow-say" class="wide meow-say" aria-live="polite"></div>
+        <div id="meow-run" class="wide" hidden>
+            <div class="meow-bar"><div id="meow-progress"></div></div>
+            <div class="hint" style="margin:0">Postęp: <b id="meow-count">0 / 0</b></div>
+            <div class="meow-card" id="meow-step" style="margin:8px 0"></div>
+            <div class="meow-cam"><video id="meow-video" autoplay playsinline muted></video><div class="meow-guide"></div></div>
+            <div id="meow-code-row" class="meow-row" hidden><input type="text" id="meow-code" autocomplete="off" spellcheck="false" maxlength="24" placeholder="kod lub napis z obudowy"></div>
+            <div class="meow-btns" style="margin-top:8px">
+                <button id="meow-check" class="mini-btn primary" onclick="meowCheck()">🔍 Sprawdź element</button>
+                <button class="mini-btn" onclick="meowNext()">Dalej ▶</button>
+                <button class="mini-btn" onclick="meowApprove()">✔ Zatwierdź</button>
+                <button class="mini-btn" onclick="meowRepeat()">🔁 Powtórz</button>
+                <button class="mini-btn" onclick="meowPrev()">◀ Wstecz</button>
+                <button id="meow-mic" class="mini-btn" onclick="meowToggleMic()">🎤 Mikrofon</button>
+                <button id="meow-mute" class="mini-btn" onclick="meowToggleMute()">🔊 Głos włączony</button>
+            </div>
+            <div id="meow-heard"></div>
+            <div class="meow-row"><input type="text" id="meow-cmd" autocomplete="off" placeholder="lub wpisz: sprawdź, dalej, powtórz…" onkeydown="if(event.key==='Enter')meowTextCommand()"><button class="mini-btn" style="width:auto" onclick="meowTextCommand()">OK</button></div>
+            <div class="meow-card" style="margin-top:8px"><ul id="meow-list-steps"></ul>
+                <button class="mini-btn" onclick="meowReset()">↺ Od nowa</button></div>
+        </div>
+    </section>
 
     <section id="helper-view" class="view tool-view">
         <div class="wide">
@@ -1398,8 +1475,10 @@
             const isScan = SCAN_TABS.includes(tab);
             if (tab === 'c' || tab === 'l') ensureOcr().catch(() => {});   // ładujemy odczyt z wyprzedzeniem
             document.getElementById('scanner-view').style.display = isScan ? 'flex' : 'none';
-            document.getElementById('helper-view').style.display = isScan ? 'none' : 'flex';
-            for (const name of ['scan', 'c', 'l', 'helper']) {
+            document.getElementById('helper-view').style.display = tab === 'helper' ? 'flex' : 'none';
+            document.getElementById('meow-view').style.display = tab === 'meow' ? 'flex' : 'none';
+            if (tab !== 'meow') meowLeave();
+            for (const name of ['scan', 'c', 'l', 'helper', 'meow']) {
                 document.getElementById('tab-' + name).classList.toggle('active', name === tab);
             }
             turnOffFlashlight();
@@ -1408,6 +1487,7 @@
             if (!isScan) {
                 isScanning = false;   // w asystencie nie męczymy telefonu kamerą ani modelem AI
                 loopId++;
+                if (tab === 'meow') meowEnter();
                 return;
             }
             currentMode = tabModes[tab];
@@ -1428,7 +1508,7 @@
         }
 
         function applyMode() {
-            const helper = activeTab === 'helper';
+            const helper = activeTab === 'helper' || activeTab === 'meow';
             const mode = helper ? 'auto' : tabModes[activeTab];
             document.getElementById('btn-auto').classList.toggle('active', mode === 'auto');
             document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
@@ -1436,8 +1516,8 @@
             document.getElementById('mode-bar').setAttribute('aria-disabled', helper);
             const note = document.getElementById('mode-note');
             note.hidden = !helper;
-            note.textContent = helper ? 'W Asystencie wystarczy wpisać prośbę. Tryb jest tylko AUTO.' : '';
-            if (helper) document.getElementById('helper-output').innerHTML = '';
+            note.textContent = activeTab === 'meow' ? 'M.E.O.W. ma własne sterowanie: głos, kamera i przyciski.' : helper ? 'W Asystencie wystarczy wpisać prośbę. Tryb jest tylko AUTO.' : '';
+            if (activeTab === 'helper') document.getElementById('helper-output').innerHTML = '';
         }
 
         function sendToHelper(text) {
@@ -1446,6 +1526,602 @@
             const input = document.getElementById('helper-input');
             input.value = text;
             input.focus();
+        }
+
+        // =============== M.E.O.W. - Mechatroniczny Elektroniczny Osobisty Warsztat ===============
+        // Głosowy kopilot montażu (Poka-Yoke): lista kroków ze schematu, mowa, kamera sprawdza element przed wlutowaniem.
+        const MEOW_KEY = 'resicat_meow_v1';
+        const meow = { steps: [], cur: 0, mute: false, listening: false, busy: false, rec: null, speaking: false, started: false };
+
+        // ---------- wartości ----------
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const numPl = n => String(Number(n.toPrecision(4))).replace('.', ',');
+
+        function meowParseR(s) {
+            s = String(s).trim().replace(/[Ωω]|ohm|om\b/gi, '').replace(/\s+/g, '').replace(',', '.');
+            let m;
+            if ((m = s.match(/^(\d+)([RKMGrkmg])(\d*)$/))) {   // 4R7, 2k2, 1M5
+                const mul = { r: 1, k: 1e3, m: 1e6, g: 1e9 }[m[2].toLowerCase()];
+                return Number(`${m[1]}.${m[3] || 0}`) * mul;
+            }
+            if ((m = s.match(/^(\d+(?:\.\d+)?)([kKMG]?)$/))) return Number(m[1]) * ({ '': 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9 }[m[2]]);
+            return null;
+        }
+        function meowParseC(s) {
+            s = String(s).trim().replace(/[µμ]/g, 'u').replace(/\s+/g, '').replace(',', '.');
+            let m;
+            if ((m = s.match(/^(\d+)([pnuPNU])(\d{1,2})F?$/i))) return Number(`${m[1]}.${m[3]}`) * UNIT[m[2].toLowerCase()];   // 4n7
+            if ((m = s.match(/^(\d+(?:\.\d+)?)([pnumPNUM])F$/i))) return Number(m[1]) * UNIT[m[2].toLowerCase()];
+            if ((m = s.match(/^(\d+(?:\.\d+)?)([pnuPNU])$/i))) return Number(m[1]) * UNIT[m[2].toLowerCase()];
+            return null;
+        }
+        function meowParseL(s) {
+            s = String(s).trim().replace(/[µμ]/g, 'u').replace(/\s+/g, '').replace(',', '.');
+            const m = s.match(/^(\d+(?:\.\d+)?)([nuNUmM])H$/i);
+            return m ? Number(m[1]) * UNIT[m[2].toLowerCase()] : null;
+        }
+
+        // ---------- mowa po polsku ----------
+        function spokenOhms(v, gen) {
+            const [div, pre] = v >= 1e6 ? [1e6, 'mega'] : v >= 1e3 ? [1e3, 'kilo'] : [1, ''];
+            const n = Number((v / div).toPrecision(4));
+            const unit = !Number.isInteger(n) ? 'oma' : n === 1 ? (gen ? 'oma' : 'om') : 'omów';
+            return `${numPl(n)} ${pre ? pre + ' ' : ''}${unit}`;
+        }
+        function spokenFarads(v, gen) {
+            const [mul, pre] = v >= 1e-3 ? [1e3, 'mili'] : v >= 1e-6 ? [1e6, 'mikro'] : v >= 1e-9 ? [1e9, 'nano'] : [1e12, 'piko'];
+            const n = Number((v * mul).toPrecision(4));
+            const unit = !Number.isInteger(n) ? 'farada' : n === 1 ? (gen ? 'farada' : 'farad') : 'faradów';
+            return `${numPl(n)} ${pre} ${unit}`;
+        }
+        function spokenHenry(v) {
+            const [mul, pre] = v >= 1e-3 ? [1e3, 'mili'] : v >= 1e-6 ? [1e6, 'mikro'] : [1e9, 'nano'];
+            const n = Number((v * mul).toPrecision(4));
+            return `${numPl(n)} ${pre} henra`;
+        }
+        const ORD_GEN = ['', 'pierwszego', 'drugiego', 'trzeciego', 'czwartego', 'piątego', 'szóstego', 'siódmego', 'ósmego', 'dziewiątego', 'dziesiątego', 'jedenastego', 'dwunastego', 'trzynastego', 'czternastego', 'piętnastego', 'szesnastego', 'siedemnastego', 'osiemnastego', 'dziewiętnastego', 'dwudziestego'];
+        const ORD_NOM = ['', 'pierwszy', 'drugi', 'trzeci', 'czwarty', 'piąty', 'szósty', 'siódmy', 'ósmy', 'dziewiąty', 'dziesiąty', 'jedenasty', 'dwunasty', 'trzynasty', 'czternasty', 'piętnasty', 'szesnasty', 'siedemnasty', 'osiemnasty', 'dziewiętnasty', 'dwudziesty'];
+        const ordGen = n => ORD_GEN[n] || `numer ${n}`;
+        const ordNom = n => ORD_NOM[n] || `numer ${n}`;
+
+        let meowVoice = null;
+        function meowPickVoice() {
+            if (!window.speechSynthesis) return;
+            const vs = speechSynthesis.getVoices();
+            meowVoice = vs.find(v => /^pl/i.test(v.lang)) || null;
+        }
+        if (window.speechSynthesis) { meowPickVoice(); speechSynthesis.onvoiceschanged = meowPickVoice; }
+
+        function meowSay(text, opts = {}) {
+            meowBubble(text, opts.kind);
+            if (meow.mute || !window.speechSynthesis) return Promise.resolve();
+            return new Promise(resolve => {
+                try {
+                    speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = 'pl-PL'; if (meowVoice) u.voice = meowVoice;
+                    u.rate = 1.0; u.pitch = 0.9;
+                    meow.speaking = true;
+                    if (meow.rec && meow.listening) { try { meow.rec.abort(); } catch (e) { /* nic */ } }   // nie słuchamy samych siebie
+                    const done = () => { meow.speaking = false; if (meow.listening) meowListenStart(); resolve(); };
+                    u.onend = done; u.onerror = done;
+                    speechSynthesis.speak(u);
+                } catch (e) { meow.speaking = false; resolve(); }
+            });
+        }
+        function meowBubble(text, kind) {
+            const el = document.getElementById('meow-say');
+            if (!el) return;
+            el.textContent = text;
+            el.className = 'meow-say' + (kind ? ' ' + kind : '');
+        }
+        function meowToggleMute() {
+            meow.mute = !meow.mute;
+            if (meow.mute && window.speechSynthesis) speechSynthesis.cancel();
+            document.getElementById('meow-mute').textContent = meow.mute ? '🔇 Głos wyłączony' : '🔊 Głos włączony';
+        }
+
+        // ---------- parsowanie listy ----------
+        const REF_KINDS = { R: 'R', C: 'C', L: 'L', T: 'T', Q: 'T', D: 'D', LED: 'D', U: 'U', IC: 'U', BT: 'BT', B: 'BT', J: 'J', P: 'J', X: 'J', GN: 'J', SW: 'J', S: 'J', K: 'J', F: 'J' };
+        const REF_NAMES = { R: 'Rezystor', C: 'Kondensator', L: 'Cewka', T: 'Tranzystor', D: 'Dioda', U: 'Układ scalony', BT: 'Zasilanie', J: 'Złącze' };
+
+        function meowRef(token) {
+            let t = token.toUpperCase().replace(/[^A-Z0-9|]/g, '');
+            t = t.replace(/^[I|L](?=(?:R|C|L|T|D|U|BT)\d)/, '');   // zbłąkana kreska przed oznaczeniem ("IR4")
+            const m = t.match(/^(LED|GN|IC|BT|SW|R|C|L|T|Q|D|U|B|J|P|X|S|K|F)([0-9OSIl|B]{1,3})$/);
+            if (!m) return null;
+            const digits = m[2].replace(/O/g, '0').replace(/S/g, '5').replace(/[Il|]/g, '1').replace(/B/g, '8');
+            if (!/^\d+$/.test(digits)) return null;
+            if (/^0\d/.test(digits)) return null;
+            return { ref: m[1] + Number(digits), prefix: m[1] };
+        }
+        const isResVal = s => meowParseR(s) !== null && /\d/.test(s);
+        const isCapVal = s => meowParseC(s) !== null;
+        const isIndVal = s => meowParseL(s) !== null;
+        const isVoltVal = s => /^\d+(?:[.,]\d+)?V$/i.test(s);
+        const isTypeName = s => /^[A-Z0-9][A-Z0-9\-\/]{3,}$/i.test(s) && /[A-Za-z]/.test(s) && /\d/.test(s) && !isResVal(s) && !isCapVal(s) && !isIndVal(s) && !isVoltVal(s) && !meowRef(s);
+
+        // words: [{text, x0, y0, x1, y1}] (jedna wspólna skala). Zwraca [{ref, kind, value}]
+        function meowParseWords(words) {
+            const refs = [], vals = [];
+            for (const w of words) {
+                const parts = String(w.text).replace(/[µμ]/g, 'u').split(/[^A-Za-z0-9.,Ω|\/\-]+/).filter(Boolean);
+                for (let raw of parts) {
+                    raw = raw.replace(/^[.,\-|\/]+|[.,\-|\/]+$/g, '');
+                    if (raw.length < 2) continue;
+                    const box = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1 };
+                    const r = meowRef(raw);
+                    if (r) { refs.push({ ...r, ...box }); continue; }
+                    vals.push({ text: raw, ...box });
+                }
+            }
+            const cands = [];
+            for (const a of refs) {
+                const kind = REF_KINDS[a.prefix];
+                if (kind === 'J') continue;
+                const ok = kind === 'R' ? isResVal : kind === 'C' ? isCapVal : kind === 'L' ? isIndVal : kind === 'BT' ? isVoltVal : isTypeName;
+                const h = Math.max(6, a.y1 - a.y0);
+                vals.forEach((b, bi) => {
+                    if (!ok(b.text)) return;
+                    const gx = Math.max(0, b.x0 - a.x1, a.x0 - b.x1), gy = Math.max(0, b.y0 - a.y1, a.y0 - b.y1);
+                    let cost = Math.hypot(gx, gy) / h;
+                    if (b.y1 < a.y0 + 0.3 * h) cost += 1.0;   // wartość zwykle pod albo obok oznaczenia
+                    if (b.x1 < a.x0) cost += 0.5;
+                    if (cost <= 3.2) cands.push({ a, bi, cost });
+                });
+            }
+            cands.sort((p, q) => p.cost - q.cost);
+            const usedRef = new Set(), usedVal = new Set(), out = new Map();
+            for (const c of cands) {
+                if (usedRef.has(c.a.ref) || usedVal.has(c.bi)) continue;
+                usedRef.add(c.a.ref); usedVal.add(c.bi);
+                out.set(c.a.ref, vals[c.bi].text);
+            }
+            const parts = new Map();
+            for (const a of refs) if (!parts.has(a.ref)) parts.set(a.ref, { ref: a.ref, kind: REF_KINDS[a.prefix], prefix: a.prefix, value: out.get(a.ref) || null });
+            // luki w numeracji (R1, R2, R4 -> brakuje R3): dopisujemy z pustą wartością
+            const maxByPrefix = {};
+            for (const p of parts.values()) if (['R', 'C', 'L', 'T', 'D'].includes(p.prefix)) maxByPrefix[p.prefix] = Math.max(maxByPrefix[p.prefix] || 0, Number(p.ref.slice(p.prefix.length)));
+            const missing = [];
+            for (const [pre, mx] of Object.entries(maxByPrefix)) for (let i = 1; i <= mx; i++) {
+                if (!parts.has(pre + i)) { parts.set(pre + i, { ref: pre + i, kind: REF_KINDS[pre], prefix: pre, value: null }); missing.push(pre + i); }
+            }
+            return { parts: [...parts.values()], missing };
+        }
+
+        // linie tekstu "R1 1k" / "C2 = 100nF" / "T1 BC413C"
+        function meowParseText(text) {
+            const parts = new Map();
+            for (const line of text.split(/\r?\n/)) {
+                const m = line.trim().match(/^([A-Za-z]+\d+)\s*[:=;,\-–\t ]\s*(.*)$/) || line.trim().match(/^([A-Za-z]+\d+)\s*$/);
+                if (!m) continue;
+                const r = meowRef(m[1]);
+                if (!r) continue;
+                const value = (m[2] || '').trim().replace(/\s+/g, ' ') || null;
+                parts.set(r.ref, { ref: r.ref, kind: REF_KINDS[r.prefix], prefix: r.prefix, value });
+            }
+            return { parts: [...parts.values()], missing: [] };
+        }
+
+        // ---------- kroki ----------
+        const MEOW_ORDER = { R: 1, D: 2, L: 3, C: 4, T: 5, U: 5, CP: 6, J: 7, BT: 8 };
+        function meowMakeSteps(parts) {
+            const steps = parts.map(p => {
+                const s = { ref: p.ref, kind: p.kind, value: p.value, done: false, how: '', polar: false };
+                if (p.kind === 'R') s.num = p.value ? meowParseR(p.value) : null;
+                if (p.kind === 'C') { s.num = p.value ? meowParseC(p.value) : null; s.polar = !!s.num && s.num >= 1e-6 - 1e-12; }
+                if (p.kind === 'L') s.num = p.value ? meowParseL(p.value) : null;
+                if (p.value && ['R', 'C', 'L'].includes(p.kind) && s.num === null) s.unreadable = true;
+                return s;
+            });
+            const rank = s => MEOW_ORDER[s.polar ? 'CP' : s.kind] || 9;
+            const idx = s => Number((s.ref.match(/\d+/) || [0])[0]);
+            steps.sort((a, b) => rank(a) - rank(b) || idx(a) - idx(b));
+            return steps;
+        }
+        function meowStepName(s) {
+            if (s.kind === 'R') return `Rezystor ${s.ref}`;
+            if (s.kind === 'C') return `${s.polar ? 'Kondensator elektrolityczny' : 'Kondensator'} ${s.ref}`;
+            return `${REF_NAMES[s.kind] || 'Element'} ${s.ref}`;
+        }
+        function meowValueText(s) {
+            if (s.num && s.kind === 'R') return formatOhms(s.num);
+            if (s.num && s.kind === 'C') return si(s.num, 'F');
+            if (s.num && s.kind === 'L') return si(s.num, 'H');
+            return s.value || 'wartość nieznana';
+        }
+        function meowSpokenValue(s, gen) {
+            if (s.num && s.kind === 'R') return spokenOhms(s.num, gen);
+            if (s.num && s.kind === 'C') return spokenFarads(s.num, gen);
+            if (s.num && s.kind === 'L') return spokenHenry(s.num);
+            return s.value ? s.value.replace(/[\-]/g, ' ') : 'wartość nieznana, sprawdź na schemacie';
+        }
+        function meowInstruction(s, n) {
+            let t = `Krok ${ordNom(n)}. ${meowStepName(s)}, ${meowSpokenValue(s)}. `;
+            if (s.kind === 'R') t += 'Pokaż mi rezystor w ramce i powiedz: sprawdź element.';
+            else if (s.kind === 'C' && s.polar) t += 'Uwaga na biegunowość: pasek na obudowie to minus. Wpisz napis z obudowy albo powiedz: zatwierdź.';
+            else if (s.kind === 'C' || s.kind === 'L') t += 'Pokaż kod na obudowie w ramce i powiedz: sprawdź element.';
+            else if (s.kind === 'BT') t += 'Podłącz na końcu: plus czerwonym przewodem, minus czarnym.';
+            else if (s.kind === 'T') t += 'Sprawdź napis na obudowie i ułóż wyprowadzenia zgodnie ze schematem. Powiedz: zatwierdź, gdy gotowe.';
+            else t += 'Powiedz: zatwierdź, gdy gotowe.';
+            return t;
+        }
+
+        function meowSave() { try { localStorage.setItem(MEOW_KEY, JSON.stringify({ steps: meow.steps, cur: meow.cur })); } catch (e) { /* brak pamięci */ } }
+        function meowLoad() {
+            try {
+                const d = JSON.parse(localStorage.getItem(MEOW_KEY) || 'null');
+                if (d && Array.isArray(d.steps) && d.steps.length) { meow.steps = d.steps; meow.cur = Math.min(d.cur || 0, d.steps.length - 1); return true; }
+            } catch (e) { /* ignorujemy */ }
+            return false;
+        }
+
+        // ---------- wejście z listy / schematu ----------
+        const MEOW_DEMO = `R1 1M\nR2 100k\nR3 470k\nR4 6,8k\nR5 1k\nR6 1k\nR7 100k\nC1 100nF\nC2 10nF\nC3 10uF\nC4 100nF\nC5 100nF\nT1 BC413C\nT2 2N3906\nT3 2N3906\nBT1 9V\nGn1\nGn2`;
+        function meowDemo() { document.getElementById('meow-list').value = MEOW_DEMO; meowBuildFromText(true); }
+
+        function meowBuildFromText(announce) {
+            const text = document.getElementById('meow-list').value;
+            const { parts } = meowParseText(text);
+            if (!parts.length) { meowSetStatus('Nie widzę żadnej linii typu „R1 1k”. Wpisz po jednym elemencie w linii.', true); return; }
+            meowStart(parts, [], announce);
+        }
+        function meowSetStatus(html, warn) {
+            const el = document.getElementById('meow-ocr-status');
+            el.innerHTML = html;
+            el.style.color = warn ? 'var(--accent-yellow)' : 'var(--text-muted)';
+        }
+        function meowStart(parts, missing, announce) {
+            meow.steps = meowMakeSteps(parts);
+            meow.cur = 0;
+            document.getElementById('meow-list').value = parts.map(p => `${p.ref} ${p.value || ''}`.trim()).join('\n');
+            document.getElementById('meow-run').hidden = false;
+            document.getElementById('meow-list-box').open = missing.length > 0 || parts.some(p => !p.value && p.kind !== 'J');
+            meowSave();
+            meowRender();
+            const unknown = meow.steps.filter(s => !s.num && ['R', 'C', 'L'].includes(s.kind)).length;
+            let msg = `Mam ${meow.steps.length} kroków.`;
+            if (missing.length) msg += ` Brakowało oznaczeń ${missing.join(', ')}: dopisałem je bez wartości, uzupełnij na liście.`;
+            if (unknown) msg += ` ${unknown} elementów nie ma odczytanej wartości: sprawdź listę.`;
+            meowSetStatus(msg, missing.length || unknown);
+            if (announce !== false) meowSay(`${msg} ${meowInstruction(meow.steps[0], 1)}`);
+        }
+
+        function meowImageToCanvas(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file), img = new Image();
+                img.onload = () => {
+                    const k = Math.min(1, 3000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+                    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    const prev = document.getElementById('meow-sch'); prev.src = url; prev.hidden = false;
+                    resolve(c);
+                };
+                img.onerror = () => reject(new Error('Nie mogę otworzyć obrazu'));
+                img.src = url;
+            });
+        }
+        async function meowLoadFile(input) {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            if (/^text\//.test(file.type) || /\.(txt|csv)$/i.test(file.name)) {
+                document.getElementById('meow-list').value = await file.text();
+                meowBuildFromText(true);
+                return;
+            }
+            try {
+                meowSetStatus('⏳ Wczytuję schemat…');
+                const canvas = await meowImageToCanvas(file);
+                meowSetStatus('⏳ Czytam oznaczenia ze schematu (pierwszy raz potrzebny internet)…');
+                const worker = await ensureOcr();
+                const words = [];
+                const base = Math.max(canvas.width, canvas.height);
+                const sizes = base < 1200 ? [base, 1400, 2200] : [Math.round(base / 2), Math.round(base * 0.75), base];   // kilka skal: różne drobne napisy
+                for (let i = 0; i < sizes.length; i++) {
+                    meowSetStatus(`⏳ Czytam schemat… (${i + 1}/${sizes.length})`);
+                    const k = sizes[i] / Math.max(canvas.width, canvas.height);
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
+                    const x = c.getContext('2d'); x.filter = 'grayscale(1)'; x.drawImage(canvas, 0, 0, c.width, c.height);
+                    const { data } = await worker.recognize(c);
+                    for (const w of (data.words || [])) {
+                        if (!w.bbox || !w.text || !w.text.trim()) continue;
+                        words.push({ text: w.text, x0: w.bbox.x0 / k, y0: w.bbox.y0 / k, x1: w.bbox.x1 / k, y1: w.bbox.y1 / k, conf: w.confidence });
+                    }
+                }
+                const { parts, missing } = meowParseWords(meowMergeWords(words));
+                if (!parts.length) { meowSetStatus('Nie znalazłem oznaczeń elementów (R1, C1…). Zrób ostrzejsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
+                meowStart(parts, missing, true);
+            } catch (err) {
+                console.error('M.E.O.W.:', err);
+                meowSetStatus('⚠️ Nie mogę odczytać schematu (bez internetu OCR nie działa). Wpisz listę „R1 1k” w polu poniżej albo użyj przykładu.', true);
+                document.getElementById('meow-list-box').open = true;
+            }
+        }
+        // ten sam wyraz z różnych przebiegów (różne skale) liczymy raz
+        function meowMergeWords(words) {
+            const out = [];
+            for (const w of words) {
+                const t = w.text.trim();
+                const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2, h = Math.max(6, w.y1 - w.y0);
+                const dup = out.find(o => Math.abs((o.x0 + o.x1) / 2 - cx) < h * 1.2 && Math.abs((o.y0 + o.y1) / 2 - cy) < h * 0.8 &&
+                    (o.text.toUpperCase() === t.toUpperCase() || (meowRef(o.text) && meowRef(t) && meowRef(o.text).ref === meowRef(t).ref) || (!meowRef(o.text) && !meowRef(t) && (o.text.includes(t) || t.includes(o.text)))));
+                if (!dup) out.push({ ...w, text: t });
+                else if ((w.conf || 0) > (dup.conf || 0) + 10 || (meowRef(t) && !meowRef(dup.text))) Object.assign(dup, w, { text: t });
+            }
+            return out;
+        }
+
+        // ---------- ekran kroków ----------
+        function meowRender() {
+            const n = meow.steps.length, done = meow.steps.filter(s => s.done).length;
+            document.getElementById('meow-progress').style.width = (n ? done / n * 100 : 0) + '%';
+            document.getElementById('meow-count').textContent = `${done} / ${n}`;
+            const s = meow.steps[meow.cur];
+            const card = document.getElementById('meow-step');
+            if (!s) { card.innerHTML = ''; return; }
+            const needCode = s.kind !== 'R';
+            card.innerHTML = `<div class="meow-stepno">KROK ${meow.cur + 1} z ${n}${s.done ? ' · ✔ ' + esc(s.how) : ''}</div>
+                <div class="meow-stepname">${esc(meowStepName(s))}</div>
+                <div class="meow-stepval">${esc(meowValueText(s))}</div>
+                ${s.polar ? '<div class="hint" style="text-align:left">⚠ Elektrolit: pasek na obudowie = minus.</div>' : ''}`;
+            document.getElementById('meow-code-row').hidden = !needCode;
+            const inp = document.getElementById('meow-code');
+            inp.placeholder = s.kind === 'T' || s.kind === 'D' || s.kind === 'U' ? `napis na obudowie, np. ${s.value || 'BC547'}` : s.kind === 'C' ? 'kod z obudowy, np. 104K, 4n7, 10uF 25V' : s.kind === 'L' ? 'kod, np. 101, 4R7' : 'napis na obudowie';
+            document.getElementById('meow-list-steps').innerHTML = meow.steps.map((x, i) =>
+                `<li class="${x.done ? 'done' : ''}${i === meow.cur ? ' cur' : ''}" onclick="meowGo(${i})"><b>${i + 1}</b><span>${esc(x.ref)} · ${esc(meowValueText(x))}</span><i>${x.done ? '✔' : i === meow.cur ? '▶' : '○'}</i></li>`).join('');
+            const curLi = document.querySelector('#meow-list-steps li.cur');
+            if (curLi && curLi.scrollIntoView) curLi.scrollIntoView({ block: 'nearest' });
+        }
+        function meowGo(i) {
+            if (i < 0 || i >= meow.steps.length) return;
+            meow.cur = i; meowSave(); meowRender();
+            meowSay(meowInstruction(meow.steps[i], i + 1));
+        }
+        function meowRepeat() { if (meow.steps[meow.cur]) meowSay(meowInstruction(meow.steps[meow.cur], meow.cur + 1)); }
+        function meowPrev() { if (meow.cur > 0) meowGo(meow.cur - 1); else meowSay('To pierwszy krok.'); }
+        function meowNext() {
+            const s = meow.steps[meow.cur];
+            if (!s) return;
+            if (!s.done) { s.done = true; s.how = 'bez weryfikacji'; }
+            meowAdvance(null);
+        }
+        function meowApprove() {
+            const s = meow.steps[meow.cur];
+            if (!s) return;
+            s.done = true; s.how = 'zatwierdzone ręcznie';
+            meowAdvance(`Zatwierdzone ręcznie. ${meowStepName(s)} odhaczony.`);
+        }
+        function meowSkip() {
+            const s = meow.steps[meow.cur];
+            if (!s) return;
+            s.done = false; s.how = '';
+            const nxt = meow.steps.findIndex((x, i) => i > meow.cur && !x.done);
+            if (nxt < 0) { meowSay('To był ostatni krok. Wróć do pominiętych.'); return; }
+            meowGo(nxt);
+        }
+        // przejście do następnego niewykonanego kroku (po sukcesie weryfikacji)
+        function meowAdvance(prefix) {
+            meowSave();
+            let nxt = meow.steps.findIndex((x, i) => i > meow.cur && !x.done);
+            if (nxt < 0) nxt = meow.steps.findIndex(x => !x.done);
+            if (nxt < 0) {
+                meowRender();
+                meowSay(`${prefix ? prefix + ' ' : ''}Gratulacje! Wszystkie ${meow.steps.length} kroków wykonane. Układ gotowy do testu.`, { kind: 'ok' });
+                return;
+            }
+            meow.cur = nxt; meowSave(); meowRender();
+            const s = meow.steps[nxt];
+            meowSay(`${prefix ? prefix + ' ' : ''}${prefix ? `Przechodzę do kroku ${ordGen(nxt + 1)}. ` : ''}${meowInstruction(s, nxt + 1)}`, { kind: prefix ? 'ok' : '' });
+        }
+        function meowReset() {
+            meow.steps.forEach(s => { s.done = false; s.how = ''; });
+            meow.cur = 0; meowSave(); meowRender();
+            meowSay(`Zaczynamy od nowa. ${meowInstruction(meow.steps[0], 1)}`);
+        }
+
+        // ---------- weryfikacja kamerą ----------
+        function meowFrame() {
+            const v = document.getElementById('meow-video');
+            const c = document.createElement('canvas');
+            c.width = v.videoWidth; c.height = v.videoHeight;
+            c.getContext('2d').drawImage(v, 0, 0);
+            return c;
+        }
+        const closeTo = (a, b, tol) => a > 0 && b > 0 && Math.abs(a - b) / b <= tol;
+
+        async function meowReadResistor() {
+            // kilka klatek -> pasek po pasku głosowanie, potem oba kierunki czytania
+            while (inferenceBusy) await sleep(50);
+            inferenceBusy = true;
+            const frames = [];
+            try {
+                for (let i = 0; i < 7 && frames.length < 5; i++) {
+                    const f = meowFrame();
+                    if (!f.width) break;
+                    const [bands] = await analyze(f, f.width, f.height, [BODY_ZOOM]);
+                    if (bands && bands.length >= 3) frames.push(bands);
+                    await sleep(100);
+                }
+            } finally { inferenceBusy = false; }
+            if (!frames.length) return null;
+            const ohmsList = [];   // wszystkie sensowne odczyty (wartość w omach)
+            const both = bands => [decodeDirection(bands), decodeDirection([...bands].reverse())].filter(Boolean);
+            const vote = voteBands(frames);
+            if (vote) both(vote.bands).forEach(d => ohmsList.push({ ohms: d.ohms, w: 3 * d.score + 1 }));
+            frames.forEach(f => both(f).forEach(d => ohmsList.push({ ohms: d.ohms, w: d.score })));
+            return ohmsList;
+        }
+
+        async function meowReadCode(kind) {
+            const tally = {};
+            for (let rep = 0; rep < 2; rep++) {
+                const frame = meowFrame();
+                if (!frame.width) return null;
+                for (const lp of LOCAL_PLANS) {
+                    await sleep(0);
+                    const crop = cropCanvas(0.5, 0.5, lp.zoom, 480, 480, frame);
+                    const r = localReadCanvas(crop, kind, lp);
+                    if (r) { const t = tally[r.code] || (tally[r.code] = { n: 0, sum: 0, max: 0 }); t.n++; t.sum += r.conf; t.max = Math.max(t.max, r.conf); }
+                }
+                if (rep === 0) await sleep(150);
+            }
+            let best = null, bs = 0;
+            for (const [code, t] of Object.entries(tally)) {
+                let n = t.n;
+                for (const [c2, t2] of Object.entries(tally)) if (c2 !== code && code.startsWith(c2) && code.length === c2.length + 1) n += t2.n;
+                const sc = n * (t.sum / t.n);
+                if (sc > bs && (n >= 2 || t.max >= 0.93)) { bs = sc; best = code; }
+            }
+            return best;
+        }
+
+        function meowCodeValue(code, kind) {
+            const d = kind === 'L' ? decodeInductor(code) : decodeCeramic(code);
+            return d ? d.value : null;
+        }
+
+        async function meowCheck() {
+            const s = meow.steps[meow.cur];
+            if (!s || meow.busy) return;
+            const typed = document.getElementById('meow-code').value.trim();
+            const sid = meow.cur;   // jeśli w trakcie sprawdzania zmienisz krok, wynik jest ignorowany
+            meow.busy = true;
+            setMeowBusy(true);
+            try {
+                if (s.kind === 'R') {
+                    if (!s.num) { await meowSay(`Nie znam wartości ${s.ref}. Popraw listę albo powiedz: zatwierdź.`, { kind: 'bad' }); return; }
+                    if (!session) { await meowSay('Model rezystorów jeszcze się nie wczytał. Poczekaj chwilę albo powiedz: zatwierdź.', { kind: 'bad' }); return; }
+                    meowBubble('Patrzę na element…');
+                    const list = await meowReadResistor();
+                    if (meow.cur !== sid) return;
+                    if (!list) { await meowSay('Nie widzę rezystora. Połóż go na jasnym tle w żółtej ramce i powiedz jeszcze raz: sprawdź element.', { kind: 'bad' }); return; }
+                    if (list.some(x => closeTo(x.ohms, s.num, 0.012))) {
+                        s.done = true; s.how = 'kamera';
+                        meowAdvance(`Zgadza się! To rezystor ${spokenOhms(s.num)}. Możesz go wlutować.`);
+                    } else {
+                        list.sort((a, b) => b.w - a.w);
+                        const seen = list[0].ohms;
+                        await meowSay(`Uwaga! To nie ten element – wykryłem ${spokenOhms(seen, true)} zamiast ${spokenOhms(s.num, true)}. Szukaj dalej!`, { kind: 'bad' });
+                    }
+                    return;
+                }
+                if (s.kind === 'C' || s.kind === 'L') {
+                    const kind = s.kind === 'L' ? 'l' : 'c';
+                    let code = typed, from = 'kodem';
+                    if (!code && !s.polar) { meowBubble('Czytam kod…'); code = await meowReadCode(kind); from = 'kamera'; if (meow.cur !== sid) return; }
+                    if (!code) {
+                        await meowSay(s.polar ? 'Elektrolity oznaczone są napisem. Wpisz napis z obudowy, np. 10 u F, albo powiedz: zatwierdź.' : 'Nie widzę czytelnego kodu. Zbliż napis do kamery albo wpisz kod w polu.', { kind: 'bad' });
+                        return;
+                    }
+                    let val = null;
+                    if (s.polar) { const e = decodeElectrolytic(code); val = e ? e.value : meowCodeValue(code, 'C'); }
+                    else val = meowCodeValue(code, s.kind);
+                    if (!val) { await meowSay(`Odczytałem „${code}”, ale to nie jest poprawny kod. Spróbuj ponownie.`, { kind: 'bad' }); return; }
+                    if (!s.num) { await meowSay(`Kod ${code} to ${s.kind === 'L' ? spokenHenry(val) : spokenFarads(val)}. Nie znam wartości z listy, więc powiedz: zatwierdź.`, { kind: 'bad' }); return; }
+                    if (closeTo(val, s.num, 0.03)) {
+                        s.done = true; s.how = from === 'kamera' ? `kamera (${code})` : `kod ${code}`;
+                        meowAdvance(`Zgadza się! To ${s.kind === 'L' ? 'cewka' : 'kondensator'} ${s.kind === 'L' ? spokenHenry(s.num) : spokenFarads(s.num)}, kod ${code}. Możesz go wlutować.`);
+                    } else {
+                        await meowSay(`Uwaga! To nie ten element – wykryłem ${s.kind === 'L' ? spokenHenry(val) : spokenFarads(val, true)} zamiast ${s.kind === 'L' ? spokenHenry(s.num) : spokenFarads(s.num, true)}. Szukaj dalej!`, { kind: 'bad' });
+                    }
+                    return;
+                }
+                // tranzystory, diody, układy: porównanie napisu z obudowy
+                if (typed && s.value) {
+                    const norm = x => x.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    if (norm(typed) === norm(s.value)) { s.done = true; s.how = `napis ${typed.toUpperCase()}`; meowAdvance(`Zgadza się! To ${s.value}. Możesz go wlutować.`); }
+                    else await meowSay(`Uwaga! To nie ten element – na obudowie jest ${typed}, a potrzebuję ${s.value}. Szukaj dalej!`, { kind: 'bad' });
+                    return;
+                }
+                await meowSay('Tego elementu kamera nie rozpozna. Wpisz napis z obudowy w polu i powiedz: sprawdź element, albo powiedz: zatwierdź.', { kind: 'bad' });
+            } catch (err) {
+                console.error('M.E.O.W. sprawdzanie:', err);
+                await meowSay('Coś poszło nie tak przy sprawdzaniu. Spróbuj jeszcze raz albo powiedz: zatwierdź.', { kind: 'bad' });
+            } finally {
+                meow.busy = false;
+                setMeowBusy(false);
+            }
+        }
+        function setMeowBusy(b) { const el = document.getElementById('meow-check'); if (el) { el.disabled = b; el.textContent = b ? '⏳ Sprawdzam…' : '🔍 Sprawdź element'; } }
+
+        // ---------- komendy głosowe / tekstowe ----------
+        function meowNorm(t) { return t.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+        function meowCommand(raw) {
+            const t = meowNorm(raw);
+            if (!t) return;
+            if (!meow.steps.length) { meowSay('Najpierw wgraj schemat albo listę elementów.'); return; }
+            if (/sprawdz|czy to (jest )?(ten|ta|to)|weryfik|rozpoznaj/.test(t)) return meowCheck();
+            if (/zatwierdz|potwierdz|zgadza sie|^ok$|^tak$|gotowe|zrobione/.test(t)) return meowApprove();
+            if (/dalej|nastepn|kolejn|przejdz/.test(t)) return meowNext();
+            if (/powtorz|jeszcze raz|co mam|czytaj/.test(t)) return meowRepeat();
+            if (/wstecz|cofnij|poprzedn/.test(t)) return meowPrev();
+            if (/pomin/.test(t)) return meowSkip();
+            if (/cisza|wycisz|stop/.test(t)) { if (!meow.mute) meowToggleMute(); return; }
+            if (/od nowa|resetuj/.test(t)) return meowReset();
+            meowSay('Nie rozumiem. Powiedz: sprawdź element, dalej, powtórz, wstecz albo zatwierdź.');
+        }
+        function meowTextCommand() {
+            const inp = document.getElementById('meow-cmd');
+            const v = inp.value; inp.value = '';
+            meowCommand(v);
+        }
+
+        // ---------- mikrofon ----------
+        function meowListenStart() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR || !meow.listening || meow.speaking) return;
+            try {
+                const rec = new SR();
+                rec.lang = 'pl-PL'; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 3;
+                rec.onresult = e => {
+                    const r = e.results[e.results.length - 1];
+                    const alts = [...r].map(a => a.transcript);
+                    document.getElementById('meow-heard').textContent = `🎤 „${alts[0]}”`;
+                    // wybierz wariant, który jest komendą
+                    meowCommand(alts.find(a => /sprawdz|zatwierdz|dalej|powtorz|wstecz|pomin|cisza|czy to|nastepn|od nowa/.test(meowNorm(a))) || alts[0]);
+                };
+                rec.onerror = e => {
+                    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { meow.listening = false; meowMicUi(); meowBubble('Brak zgody na mikrofon. Użyj pola tekstowego.', 'bad'); }
+                };
+                rec.onend = () => { if (meow.listening && !meow.speaking) setTimeout(meowListenStart, 250); };
+                meow.rec = rec;
+                rec.start();
+            } catch (e) { /* już działa */ }
+        }
+        function meowToggleMic() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) { meowBubble('Ta przeglądarka nie ma rozpoznawania mowy (działa w Chrome). Użyj pola tekstowego.', 'bad'); return; }
+            meow.listening = !meow.listening;
+            meowMicUi();
+            if (meow.listening) meowListenStart(); else if (meow.rec) { try { meow.rec.abort(); } catch (e) { /* nic */ } }
+        }
+        function meowMicUi() {
+            const b = document.getElementById('meow-mic');
+            b.classList.toggle('on', meow.listening);
+            b.textContent = meow.listening ? '🎤 Słucham… (dotknij, by wyłączyć)' : '🎤 Mikrofon';
+        }
+
+        // ---------- wejście/wyjście z zakładki ----------
+        async function meowEnter() {
+            if (!mediaStream) await startCamera();
+            const v = document.getElementById('meow-video');
+            if (mediaStream && v.srcObject !== mediaStream) { v.srcObject = mediaStream; v.play && v.play().catch(() => {}); }
+            if (!meow.started) {
+                meow.started = true;
+                if (meowLoad()) {
+                    document.getElementById('meow-run').hidden = false;
+                    document.getElementById('meow-list').value = meow.steps.map(s => `${s.ref} ${s.value || ''}`.trim()).join('\n');
+                    meowRender();
+                    meowSetStatus('Przywrócono ostatnią listę kroków.');
+                } else meowBubble('Wgraj zdjęcie schematu, plik z listą albo dotknij „Przykład”.');
+            }
+        }
+        function meowLeave() {
+            if (window.speechSynthesis) speechSynthesis.cancel();
+            meow.listening = false; meowMicUi();
+            if (meow.rec) { try { meow.rec.abort(); } catch (e) { /* nic */ } }
         }
 
         // =============== OPISY POD "i" (osobny dla każdej zakładki) ===============
@@ -1463,6 +2139,23 @@
                 <li>Paski muszą być ostre. Nie przysuwaj telefonu tak blisko, że obraz się rozmywa. Poczekaj chwilę na ostrość.</li>
                 <li>Zawsze porównaj kolory z rezystorem.</li>
                 <li>Skaner nie rozpoznaje srebrnego paska ani rezystorów 3-paskowych (w MANUAL możesz je wpisać). W razie wątpliwości zmierz miernikiem.</li></ul>`,
+            meow: `<h3>M.E.O.W. - kopilot montażu</h3>
+                <p><b>Mechatroniczny Elektroniczny Osobisty Warsztat</b> prowadzi Cię przez montaż układu krok po kroku, jak głosowy asystent. Działa w stylu <b>Poka-Yoke</b>: zanim wlutujesz element, M.E.O.W. sprawdza, czy to na pewno ten właściwy.</p>
+                <h4>1. Wgraj schemat albo listę</h4>
+                <ul><li><b>📷 Zdjęcie schematu</b> - zrób zdjęcie schematu ideowego (ostre, proste, dobre światło).</li>
+                <li><b>🖼 Wgraj plik</b> - obraz schematu (JPG/PNG) albo plik .txt / .csv z listą.</li>
+                <li><b>⭐ Przykład</b> - gotowy układ, żeby wypróbować aplikację.</li>
+                <li>Odczyt oznaczeń ze zdjęcia (R1, C2, T1…) wymaga internetu przy pierwszym użyciu i <b>nie jest nieomylny</b>. Po odczycie <b>sprawdź listę</b>: w polu „Lista elementów” popraw literówki i braki, po jednym elemencie w linii (np. <b>R1 1k</b>, <b>C2 100nF</b>, <b>T1 BC547</b>) i dotknij „Zbuduj kroki z listy”.</li></ul>
+                <h4>2. Kroki</h4>
+                <p>Elementy są ułożone w sensownej kolejności montażu (rezystory, diody, cewki, kondensatory, tranzystory, elektrolity, złącza, zasilanie). Aktualny krok jest podświetlony. Dotknij dowolnego kroku, by do niego przejść. M.E.O.W. czyta każdy krok na głos po polsku. <b>🔇</b> wycisza głos, <b>🔁 Powtórz</b> czyta krok jeszcze raz.</p>
+                <h4>3. Sprawdzanie elementu kamerą</h4>
+                <ul><li><b>Rezystor:</b> pokaż go w żółtej ramce i dotknij <b>Sprawdź element</b>. M.E.O.W. odczyta paski i porówna z wartością z kroku.</li>
+                <li><b>Kondensator ceramiczny / cewka z kodem:</b> pokaż kod w ramce i dotknij <b>Sprawdź element</b> (albo wpisz kod w polu).</li>
+                <li><b>Elektrolit, tranzystor, dioda, układ:</b> wpisz napis z obudowy w pole i dotknij „Sprawdź element” albo dotknij <b>Zatwierdź</b>.</li>
+                <li>Gdy się zgadza, krok sam się odhaczy i M.E.O.W. przejdzie do następnego. Gdy nie, usłyszysz ostrzeżenie, ile wykrył zamiast ile trzeba.</li></ul>
+                <h4>4. Głos</h4>
+                <p>Dotknij <b>🎤 Mikrofon</b> (działa w Chrome na telefonie, trzeba zezwolić na mikrofon). Komendy: <b>„sprawdź element”</b> albo <b>„czy to jest ten element?”</b>, <b>„dalej”</b>, <b>„powtórz”</b>, <b>„wstecz”</b>, <b>„zatwierdź”</b>, <b>„pomiń”</b>, <b>„cisza”</b>. To samo możesz wpisać w polu tekstowym.</p>
+                <p>Kamera może się mylić (światło, odblaski), więc <b>w razie wątpliwości porównaj element sam</b>. Przed lutowaniem odłącz zasilanie.</p>`,
             c: `<h3>C - kondensatory</h3>
                 <p>Ta zakładka czyta <b>tylko kondensatory z kodem lub napisem</b>: ceramiczne i foliowe (np. <b>104K</b>, <b>2A104J</b>) oraz elektrolityczne (np. <b>100uF 25V</b>). Kondensatory bez żadnych oznaczeń trzeba zmierzyć miernikiem.</p>
                 <p><b>AUTO:</b> skieruj aparat na napis z odległości ok. 10-15 cm i trzymaj nieruchomo. Aplikacja czyta napis na żywo własnym czytnikiem znaków (działa bez internetu, także pod kątem i do góry nogami) i sama zatrzymuje obraz, gdy ten sam odczyt powtórzy się kilka razy. Po ok. 25 s bez odczytu robi zdjęcie, a Ty poprawiasz kod.</p>
