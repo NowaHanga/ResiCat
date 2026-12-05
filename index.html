@@ -1654,7 +1654,7 @@
                     if (raw.length < 2) continue;
                     const box = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1 };
                     const r = meowRef(raw);
-                    if (r) { refs.push({ ...r, ...box }); continue; }
+                    if (r) { if (Number(r.ref.slice(r.prefix.length)) >= 1 && Number(r.ref.slice(r.prefix.length)) <= 60) refs.push({ ...r, ...box }); continue; }   // R547, C547 to nie oznaczenia, tylko typ lub śmieć
                     vals.push({ text: raw, ...box });
                 }
             }
@@ -1686,8 +1686,12 @@
             const maxByPrefix = {};
             for (const p of parts.values()) if (['R', 'C', 'L', 'T', 'D'].includes(p.prefix)) maxByPrefix[p.prefix] = Math.max(maxByPrefix[p.prefix] || 0, Number(p.ref.slice(p.prefix.length)));
             const missing = [];
-            if (!opt.noFill) for (const [pre, mx] of Object.entries(maxByPrefix)) for (let i = 1; i <= mx; i++) {
-                if (!parts.has(pre + i)) { parts.set(pre + i, { ref: pre + i, kind: REF_KINDS[pre], prefix: pre, value: null }); missing.push(pre + i); }
+            // dopisujemy tylko niewielkie luki (do 8 sztuk); większa luka to raczej błąd odczytu niż brakujące elementy
+            const gaps = [];
+            for (const [pre, mx] of Object.entries(maxByPrefix)) for (let i = 1; i <= mx; i++) if (!parts.has(pre + i)) gaps.push(pre + i);
+            if (!opt.noFill && gaps.length <= 8) for (const g of gaps) {
+                const pre = REF_KINDS[g.match(/^[A-Za-z]+/)[0]] ? g.match(/^[A-Za-z]+/)[0] : g[0];
+                parts.set(g, { ref: g, kind: REF_KINDS[pre], prefix: pre, value: null }); missing.push(g);
             }
             return { parts: [...parts.values()], missing };
         }
@@ -1912,27 +1916,33 @@
                 const canvas = await meowImageToCanvas(file);
                 meowSetStatus('⏳ Czytam oznaczenia ze schematu (pierwszy raz potrzebny internet)…');
                 const worker = await ensureOcr();
-                const px = meowPixels(canvas);
-                const colored = meowIsColored(px);
-                {
-                    // napisy czytane osobno (też pionowe); w kolorowym schemacie dodatkowo przewody i symbole analizowane po kolorach
-                    const rwords = await meowReadRegions(px, worker, (i, n) => meowSetStatus(`⏳ Czytam napisy ze schematu… (${i + 1}/${n})`));
+                const px0 = meowPixels(canvas);
+                const colored = meowIsColored(px0);
+                // jeden przebieg: napisy -> oznaczenia i wartości (+ połączenia dla kolorowych schematów)
+                const readOnce = async (px, label) => {
+                    const rwords = await meowReadRegions(px, worker, (i, n) => meowSetStatus(`⏳ Czytam napisy ze schematu${label}… (${i + 1}/${n})`));
                     let ext = null;
                     if (colored) {
                         meowSetStatus('⏳ Analizuję połączenia…');
                         try { ext = meowExtractNets(px, rwords); } catch (e) { console.error('M.E.O.W. połączenia:', e); }
                     }
                     const pr = meowParseWords(meowMergeWords(rwords), { noFill: !!(ext && ext.found >= 2) });
-                    if (pr.parts.length >= (colored ? 1 : 3)) {
-                        if (ext) for (const p of pr.parts) {
-                            const c = ext.comps.find(x => x.ref === p.ref);
-                            if (c) { if (c.value) p.value = c.value; if (c.pins) p.pins = c.pins; }
-                        }
-                        meowStart(pr.parts, pr.missing, true);
-                        return;
+                    if (ext) for (const p of pr.parts) {
+                        const c = ext.comps.find(x => x.ref === p.ref);
+                        if (c) { if (c.value) p.value = c.value; if (c.pins) p.pins = c.pins; }
                     }
-                    if (colored) { meowSetStatus('Nie znalazłem oznaczeń elementów (R1, C1…). Zrób ostrzejsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
+                    pr.valued = pr.parts.filter(p => p.value || p.pins).length;
+                    return pr;
+                };
+                let pr = await readOnce(px0, '');
+                if (!colored && pr.valued < 3) {
+                    // zdjęcie ekranu albo papieru: wyczyść siatkę pikseli i tło, przeczytaj drugi raz i weź lepszy wynik
+                    const pr2 = await readOnce(meowCleanPhoto(px0), ' (czyszczenie zdjęcia)');
+                    if (pr2.valued > pr.valued || (pr2.valued === pr.valued && pr2.parts.length > pr.parts.length && pr2.parts.length <= 40)) pr = pr2;
                 }
+                if (pr.parts.length > 45) { meowSetStatus('To zdjęcie nie wygląda na schemat (odczytałem za dużo przypadkowych napisów). Zrób ostrzejsze, prostsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
+                if (pr.parts.length >= (colored ? 1 : 2)) { meowStart(pr.parts, pr.missing, true); return; }
+                if (colored) { meowSetStatus('Nie znalazłem oznaczeń elementów (R1, C1…). Zrób ostrzejsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
                 const words = [];
                 const base = Math.max(canvas.width, canvas.height);
                 const sizes = base < 1200 ? [base, 1400, 2200] : [Math.round(base / 2), Math.round(base * 0.75), base];   // kilka skal: różne drobne napisy
@@ -2087,6 +2097,40 @@
                 if (r + g + b < 690) { ink++; if (meowIsGreen(r, g, b) || meowIsRed(r, g, b)) col++; }
             }
             return col > 300 && col > 0.2 * ink;
+        }
+
+        // zdjęcie ekranu / papieru: usuwa siatkę pikseli (rozmycie), wyrównuje tło i rozciąga kontrast -> czarne linie na białym
+        function meowBoxMean(g, W, H, r) {
+            const t = new Float32Array(W * H), o = new Float32Array(W * H), k = 2 * r + 1;
+            for (let y = 0; y < H; y++) {
+                let s = 0; const row = y * W;
+                for (let x = -r; x <= r; x++) s += g[row + Math.min(W - 1, Math.max(0, x))];
+                for (let x = 0; x < W; x++) { t[row + x] = s / k; s += g[row + Math.min(W - 1, x + r + 1)] - g[row + Math.max(0, x - r)]; }
+            }
+            for (let x = 0; x < W; x++) {
+                let s = 0;
+                for (let y = -r; y <= r; y++) s += t[Math.min(H - 1, Math.max(0, y)) * W + x];
+                for (let y = 0; y < H; y++) { o[y * W + x] = s / k; s += t[Math.min(H - 1, y + r + 1) * W + x] - t[Math.max(0, y - r) * W + x]; }
+            }
+            return o;
+        }
+        function meowCleanPhoto(px) {
+            const { W, H, d } = px, n = W * H;
+            let g = new Float32Array(n);
+            for (let i = 0; i < n; i++) g[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+            const base = Math.max(W, H);
+            g = meowBoxMean(meowBoxMean(g, W, H, Math.max(1, Math.round(base / 400))), W, H, Math.max(1, Math.round(base / 400)));   // wygładzenie siatki
+            const bg = meowBoxMean(g, W, H, Math.max(8, Math.round(base / 22)));
+            const diff = new Float32Array(n), sorted = [];
+            for (let i = 0; i < n; i++) { diff[i] = bg[i] - g[i]; if ((i & 7) === 0) sorted.push(diff[i]); }
+            sorted.sort((a, b) => a - b);
+            const hi = Math.max(12, sorted[Math.floor(sorted.length * 0.995)] || 12);
+            const out = new Uint8ClampedArray(n * 4);
+            for (let i = 0; i < n; i++) {
+                const v = 255 - Math.max(0, Math.min(255, diff[i] * 255 / hi * 1.4));
+                out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = v < 215 ? v : 255; out[i * 4 + 3] = 255;
+            }
+            return { W, H, d: out };
         }
 
         // fragmenty z tekstem: szare/czarne drobne znaki sklejone w słowa
