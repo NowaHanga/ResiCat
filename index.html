@@ -374,6 +374,9 @@
         #meow-view textarea { width: 100%; box-sizing: border-box; min-height: 110px; background: var(--bg-color); color: var(--text-main); border: 2px solid #33334d; border-radius: 10px; padding: 8px; font: 14px/1.4 monospace; margin-top: 6px; }
         #meow-view details summary { cursor: pointer; color: var(--accent-blue); font-size: 13px; margin-top: 8px; }
         .meow-say { background: var(--bg-color); border-left: 4px solid var(--accent-blue); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.4; min-height: 20px; }
+        .meow-explain { margin-top: 8px; font-size: 14px; line-height: 1.45; }
+        .meow-explain h4 { margin: 10px 0 2px; color: var(--accent-blue); font-size: 14px; }
+        .meow-explain p { margin: 0; white-space: normal; }
         .meow-say.ok { border-color: var(--accent-mint); color: var(--accent-mint); }
         .meow-say.bad { border-color: var(--accent-pink); color: var(--accent-pink); }
         .meow-bar { height: 8px; background: #33334d; border-radius: 6px; overflow: hidden; margin: 6px 0; }
@@ -682,9 +685,6 @@
             <div class="meow-load">
                 <label class="mini-btn filebtn">📷 Zdjęcie schematu<input type="file" accept="image/*" capture="environment" hidden onchange="meowLoadFile(this)"></label>
                 <label class="mini-btn filebtn">🖼 Wgraj plik<input type="file" accept="image/*,.txt,.csv,text/plain" hidden onchange="meowLoadFile(this)"></label>
-                <button class="mini-btn" onclick="meowDemo('led3')">⭐ 3× LED</button>
-                <button class="mini-btn" onclick="meowDemo('drv')">⭐ LED + tranzystor</button>
-                <button class="mini-btn" onclick="meowDemo('amp')">⭐ Wzmacniacz</button>
             </div>
             <img id="meow-sch" alt="Wgrany schemat" hidden>
             <div id="meow-ocr-status" class="hint" aria-live="polite"></div>
@@ -694,6 +694,7 @@
             </details>
         </div>
         <div id="meow-say" class="wide meow-say" aria-live="polite"></div>
+        <div id="meow-explain" class="wide meow-card meow-explain" hidden></div>
         <div id="meow-run" class="wide" hidden>
             <div class="meow-bar"><div id="meow-progress"></div></div>
             <div class="hint" style="margin:0">Postęp: <b id="meow-count">0 / 0</b></div>
@@ -705,12 +706,14 @@
                 <button class="mini-btn" onclick="meowNext()">Dalej ▶</button>
                 <button class="mini-btn" onclick="meowApprove()">✔ Zatwierdź</button>
                 <button class="mini-btn" onclick="meowRepeat()">🔁 Powtórz</button>
+                <button class="mini-btn" onclick="meowExplain()">💬 Na czym polega schemat?</button>
+                <button class="mini-btn" onclick="meowIntro()">🧭 Od czego zacząć?</button>
                 <button class="mini-btn" onclick="meowPrev()">◀ Wstecz</button>
                 <button id="meow-mic" class="mini-btn" onclick="meowToggleMic()">🎤 Mikrofon</button>
                 <button id="meow-mute" class="mini-btn" onclick="meowToggleMute()">🔊 Głos włączony</button>
             </div>
             <div id="meow-heard"></div>
-            <div class="meow-row"><input type="text" id="meow-cmd" autocomplete="off" placeholder="lub wpisz: sprawdź, dalej, powtórz…" onkeydown="if(event.key==='Enter')meowTextCommand()"><button class="mini-btn" style="width:auto" onclick="meowTextCommand()">OK</button></div>
+            <div class="meow-row"><input type="text" id="meow-cmd" autocomplete="off" placeholder="lub wpisz: sprawdź, dalej, na czym polega schemat…" onkeydown="if(event.key==='Enter')meowTextCommand()"><button class="mini-btn" style="width:auto" onclick="meowTextCommand()">OK</button></div>
             <div class="meow-card" style="margin-top:8px"><ul id="meow-list-steps"></ul>
                 <button class="mini-btn" onclick="meowReset()">↺ Od nowa</button></div>
         </div>
@@ -728,7 +731,7 @@
             <button onclick="useExample('Rezonans 7 MHz')">Rezonans</button>
             <button onclick="useExample('Cewka 10uH mała SMD, układ pobiera 1A')">Cewka: prąd</button>
             <button onclick="useExample('Filtr LC 10 kHz obciążenie 50 om')">Filtr LC</button>
-            <button onclick="useExample('Cewka powietrzna 20 zwojów średnica 10 mm długość 15 mm')">Zwoje: L</button>
+            <button onclick="useExample('Cewka powietrzna 20 zwojów średnica 10 mm długość 15 mm')">Zwoje: indukcyjność</button>
             <button onclick="useExample('Ile zwojów: cewka powietrzna 2uH średnica 8mm drut 0.5mm')">Zwoje: ile?</button>
         </div>
         <button class="close-btn" onclick="runHelper()">Pokaż odpowiedź</button>
@@ -1596,7 +1599,7 @@
         if (window.speechSynthesis) { meowPickVoice(); speechSynthesis.onvoiceschanged = meowPickVoice; }
 
         function meowSay(text, opts = {}) {
-            meowBubble(text, opts.kind);
+            meowBubble(opts.bubble || text, opts.kind);
             if (meow.mute || !window.speechSynthesis) return Promise.resolve();
             return new Promise(resolve => {
                 try {
@@ -1655,14 +1658,17 @@
                     const box = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1 };
                     const r = meowRef(raw);
                     if (r) { if (Number(r.ref.slice(r.prefix.length)) >= 1 && Number(r.ref.slice(r.prefix.length)) <= 60) refs.push({ ...r, ...box }); continue; }   // R547, C547 to nie oznaczenia, tylko typ lub śmieć
-                    vals.push({ text: raw, ...box });
+                    vals.push({ text: meowSnapType(raw) || raw, ...box });
                 }
             }
             const cands = [];
             for (const a of refs) {
                 const kind = REF_KINDS[a.prefix];
                 if (kind === 'J') continue;
-                const ok = kind === 'R' ? isResVal : kind === 'C' ? isCapVal : kind === 'L' ? isIndVal : kind === 'BT' ? isVoltVal : isTypeName;
+                const ok = kind === 'R' ? isResVal : kind === 'C' ? isCapVal : kind === 'L' ? isIndVal : kind === 'BT' ? isVoltVal
+                    : a.prefix === 'LED' ? (() => false)          // LED to po prostu dioda: nie bierze typu tranzystora
+                    : kind === 'D' ? (t => isTypeName(t) && !meowIsTransType(t))
+                    : kind === 'T' ? (t => isTypeName(t) && !/^1N/i.test(t)) : isTypeName;
                 const h = Math.max(6, a.y1 - a.y0);
                 vals.forEach((b, bi) => {
                     if (!ok(b.text)) return;
@@ -1683,17 +1689,35 @@
             const parts = new Map();
             for (const a of refs) if (!parts.has(a.ref)) parts.set(a.ref, { ref: a.ref, kind: REF_KINDS[a.prefix], prefix: a.prefix, value: out.get(a.ref) || null });
             // luki w numeracji (R1, R2, R4 -> brakuje R3): dopisujemy z pustą wartością
-            const maxByPrefix = {};
-            for (const p of parts.values()) if (['R', 'C', 'L', 'T', 'D'].includes(p.prefix)) maxByPrefix[p.prefix] = Math.max(maxByPrefix[p.prefix] || 0, Number(p.ref.slice(p.prefix.length)));
+            // typ elementu bez oznaczenia obok (np. "BC547" bez "T1"): to osobny element, dopisujemy go
+            const created = [];
+            const freeRef = pre => { let k = 1; while (parts.has(pre + k)) k++; return pre + k; };
+            vals.forEach((v, bi) => {
+                if (usedVal.has(bi) || !isTypeName(v.text)) return;
+                let kind = null, pre = null;
+                if (meowIsTransType(v.text)) { kind = 'T'; pre = 'T'; }
+                else if (/^1N/i.test(v.text)) { kind = 'D'; pre = 'D'; }
+                else if (/^(LM|NE|TL|ATMEGA|STM|ESP)/i.test(v.text)) { kind = 'U'; pre = 'U'; }
+                if (!kind || !MEOW_TYPES.includes(String(v.text).toUpperCase().replace(/[A-C]$/, '')) && !MEOW_TYPES.includes(String(v.text).toUpperCase())) return;
+                const empty = [...parts.values()].find(p => p.kind === kind && !p.value && p.prefix !== 'LED');
+                if (empty) { empty.value = v.text; usedVal.add(bi); return; }
+                const ref = freeRef(pre);
+                parts.set(ref, { ref, kind, prefix: pre, value: v.text }); created.push(ref); usedVal.add(bi);
+            });
+            // luki w numeracji tylko WEWNĄTRZ znalezionego zakresu (R2, R3, R5 -> brakuje R4); R1 przed R2 nie jest "luką"
             const missing = [];
-            // dopisujemy tylko niewielkie luki (do 8 sztuk); większa luka to raczej błąd odczytu niż brakujące elementy
             const gaps = [];
-            for (const [pre, mx] of Object.entries(maxByPrefix)) for (let i = 1; i <= mx; i++) if (!parts.has(pre + i)) gaps.push(pre + i);
+            for (const pre of ['R', 'C', 'L', 'T', 'D']) {
+                const ns = [...parts.values()].filter(p => p.prefix === pre).map(p => Number(p.ref.slice(pre.length)));
+                if (ns.length < 2) continue;
+                const lo = Math.min(...ns), hi = Math.max(...ns);
+                for (let i = lo + 1; i < hi; i++) if (!parts.has(pre + i)) gaps.push(pre + i);
+            }
             if (!opt.noFill && gaps.length <= 8) for (const g of gaps) {
-                const pre = REF_KINDS[g.match(/^[A-Za-z]+/)[0]] ? g.match(/^[A-Za-z]+/)[0] : g[0];
+                const pre = g.match(/^[A-Za-z]+/)[0];
                 parts.set(g, { ref: g, kind: REF_KINDS[pre], prefix: pre, value: null }); missing.push(g);
             }
-            return { parts: [...parts.values()], missing };
+            return { parts: [...parts.values()], missing, created };
         }
 
         // linie tekstu "R1 1k" / "C2 = 100nF" / "T1 BC413C" / z połączeniami: "R1 120R > 1=VCC 2=N1", "LED1 > A=N1 K=GND", "T1 BC547 > C=N2 B=N3 E=GND"
@@ -1838,6 +1862,238 @@
             return t;
         }
 
+        // ---------- typy elementów: poprawianie literówek OCR ----------
+        const MEOW_TYPES = ['BC547', 'BC548', 'BC549', 'BC546', 'BC557', 'BC558', 'BC559', 'BC337', 'BC338', 'BC327', 'BC328', 'BC413', 'BC414', 'BC107', 'BC108', 'BC109', 'BC237', 'BC238', 'BC212', 'BC213', 'BC416', 'BC417', '2N3904', '2N3906', '2N2222', '2N2907', 'BD139', 'BD140', 'BD135', 'BD136', '1N4148', '1N4007', '1N4001', '1N5819', '1N5817', 'TIP120', 'TIP31', 'TIP32', 'IRF540', 'IRLZ44', 'LM358', 'LM741', 'LM324', 'LM386', 'LM317', 'NE555', 'TL071', 'TL072', 'BF245'];
+        const meowLev1 = (a, b) => {   // odległość edycyjna <= 1
+            if (a === b) return true;
+            if (Math.abs(a.length - b.length) > 1) return false;
+            let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+            if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+            const [lo, hi] = a.length < b.length ? [a, b] : [b, a];
+            return lo.slice(i) === hi.slice(i + 1);
+        };
+        function meowSnapType(raw) {
+            const u = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (u.length < 5 || !/^(BC|BD|BF|2N|1N|TIP|IRF|IRL|LM|NE|TL)/.test(u)) return null;
+            const cands = [[u, '']];
+            if (/[A-C]$/.test(u)) cands.push([u.slice(0, -1), u.slice(-1)]);
+            for (const [c, suf] of cands) for (const k of MEOW_TYPES) if (meowLev1(c, k)) return k + suf;
+            return null;
+        }
+        const meowIsTransType = t => /^(BC|BD|BF|2N[0-9]|TIP|MJE|IRF|IRL)/i.test(t) && !/^1N/i.test(t);
+        const meowIsLed = s => s.kind === 'D' && (/^LED/.test(s.ref) || /LED/i.test(s.value || ''));
+        const MEOW_PNP = /^(BC55[6-9]|BC32[78]|BC21[2-6]|BC41[67]|2N3906|2N2907|BD14\d|BD136|BD138|TIP32)/i;
+        const MEOW_NPN = /^(BC54[6-9]|BC33[78]|BC41[3-5]|BC10[7-9]|BC23[78]|2N3904|2N2222|BD13[59]|TIP31|TIP120)/i;
+        const meowPl = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? b : c;
+
+        // ---------- zgadywanie typowych połączeń, gdy ze zdjęcia ich nie widać ----------
+        function meowGuess(S) {
+            if (S.some(s => s.pins)) return null;
+            const R = S.filter(s => s.kind === 'R'), T = S.filter(s => s.kind === 'T'), D = S.filter(meowIsLed);
+            const idx = s => Number((s.ref.match(/\d+/) || [0])[0]);
+            const only = k => S.every(s => k.includes(s.kind));
+            const P = {};
+            if (T.length === 1 && D.length === 1 && R.length === 2 && only(['R', 'T', 'D'])) {
+                const [rl, rb] = [...R].sort((a, b) => ((a.num || 1e12) - (b.num || 1e12)) || idx(a) - idx(b));
+                P[rl.ref] = { 1: 'VCC', 2: 'N1' }; P[D[0].ref] = { A: 'N1', K: 'N2' };
+                P[T[0].ref] = { C: 'N2', B: 'N3', E: 'GND' }; P[rb.ref] = { 1: 'SIG', 2: 'N3' };
+                return P;
+            }
+            if (!T.length && D.length >= 1 && R.length === D.length && only(['R', 'D'])) {
+                const rs = [...R].sort((a, b) => idx(a) - idx(b)), ds = [...D].sort((a, b) => idx(a) - idx(b));
+                rs.forEach((r, i) => { P[r.ref] = { 1: 'VCC', 2: 'N' + (i + 1) }; P[ds[i].ref] = { A: 'N' + (i + 1), K: 'GND' }; });
+                return P;
+            }
+            return null;
+        }
+        function meowApplyGuess() {
+            if (!meow.guess) return;
+            for (const s of meow.steps) if (meow.guess[s.ref]) s.pins = meow.guess[s.ref];
+            meow.guess = null;
+            document.getElementById('meow-list').value = meow.steps.map(meowLine).join('\n');
+            meowSave(); meowRender();
+            meowIntro();
+        }
+
+        // ---------- rola elementu na schemacie ----------
+        function meowRoleText(s, view, sp) {
+            const V = x => sp ? meowSpokenValue(x) : meowValueText(x);
+            const nets = x => x.pins ? Object.values(x.pins) : [];
+            const share = (a, b) => a !== b && nets(a).some(n => nets(b).includes(n) && !MEOW_GND.test(n) && !MEOW_PLUS.test(n));
+            const leds = view.filter(meowIsLed), ts = view.filter(x => x.kind === 'T');
+            const mA = n => sp ? `${n} miliamperów` : `${n} mA`;
+            const P = s.pins || {};
+            if (s.kind === 'R') {
+                if (s.pins) {
+                    const l = leds.find(x => share(s, x));
+                    if (l) {
+                        let t = `${s.ref} (${V(s)}) ogranicza prąd diody ${l.ref}. Bez niego dioda pobrałaby za duży prąd i by się spaliła.`;
+                        if (s.num) { const m = Math.round(3000 / s.num); if (m >= 1 && m <= 40) t += ` Przy zasilaniu 5 V i czerwonej diodzie płynie około ${mA(m)}.`; }
+                        return t;
+                    }
+                    const t = ts.find(x => x.pins && x.pins.B && nets(s).includes(x.pins.B));
+                    if (t) return `${s.ref} (${V(s)}) to rezystor bazy tranzystora ${t.ref}. Ogranicza prąd płynący do bazy, żeby jej nie uszkodzić, a mimo to pozwala sygnałowi sterować tranzystorem.`;
+                    if (nets(s).some(n => MEOW_GND.test(n))) return `${s.ref} (${V(s)}) łączy punkt układu z masą. Zwykle ustala tam napięcie (rezystor ściągający) albo tworzy dzielnik napięcia.`;
+                }
+                return `${s.ref} (${V(s)}) to rezystor: ogranicza prąd. W takich układach jest to zwykle opornik diody LED albo bazy tranzystora, albo część dzielnika napięcia.`;
+            }
+            if (s.kind === 'D') {
+                if (meowIsLed(s)) {
+                    const t = ts.find(x => x.pins && nets(s).includes(x.pins.C));
+                    return `${s.ref} to dioda świecąca LED. Świeci, gdy prąd płynie od anody (dłuższa nóżka, plus) do katody (krótsza nóżka, minus). Zawsze potrzebuje rezystora szeregowo.` + (t ? ` Jej katoda jest przy kolektorze tranzystora ${t.ref}, więc to tranzystor włącza i wyłącza diodę.` : '');
+                }
+                return `${s.ref} to dioda: przepuszcza prąd tylko w jedną stronę, od anody do katody (katoda to pasek na obudowie). Zwykle chroni przed odwrotnym podłączeniem zasilania albo gasi przepięcia.`;
+            }
+            if (s.kind === 'T') {
+                const type = s.value || 'tranzystor';
+                const pol = MEOW_PNP.test(type) ? 'PNP' : MEOW_NPN.test(type) ? 'NPN' : '';
+                const base = `${s.ref} (${type}) to tranzystor${pol ? ' ' + pol : ''}: mały prąd bazy steruje dużo większym prądem między kolektorem a emiterem.`;
+                if (s.pins && P.C && P.B && P.E) {
+                    const rb = view.find(x => x.kind === 'R' && x.pins && nets(x).includes(P.B));
+                    const sig = rb ? nets(rb).find(n => n !== P.B) : null;
+                    const load = leds.find(x => x.pins && (x.pins.K === P.C || x.pins.A === P.C));
+                    if (load && MEOW_GND.test(P.E)) {
+                        return `${base} Tutaj pracuje jak przełącznik: ${sig ? `gdy na ${sig} jest wysoki stan` : 'gdy do bazy trafia wysoki stan'}${rb ? ` (przez ${rb.ref})` : ''}, tranzystor przewodzi i prąd płynie przez diodę ${load.ref}, kolektor i emiter do masy, więc dioda świeci. Gdy sygnał spada do zera, tranzystor się zatyka i dioda gaśnie. Dzięki temu małym prądem sterujesz większym.`;
+                    }
+                    return `${base} Pracuje tu jako przełącznik albo wzmacniacz: baza jest przy ${P.B}, kolektor przy ${P.C}, emiter przy ${P.E}.`;
+                }
+                return `${base} Najczęściej służy jako przełącznik (włącza diodę lub inne obciążenie) albo jako wzmacniacz sygnału.`;
+            }
+            if (s.kind === 'C') {
+                const big = s.num && s.num >= 1e-6 - 1e-12;
+                if (s.pins && P['1'] && P['2']) {
+                    const g = [P['1'], P['2']].filter(n => MEOW_GND.test(n)).length, pl = [P['1'], P['2']].filter(n => MEOW_PLUS.test(n)).length;
+                    if (g && pl) return `${s.ref} (${V(s)}) leży między plusem zasilania a masą: wygładza zasilanie i tłumi zakłócenia.`;
+                    if (g) return `${s.ref} (${V(s)}) jest połączony z masą: filtruje albo odprowadza zakłócenia z tego punktu${big ? ' i stabilizuje napięcie' : ''}.`;
+                    return `${s.ref} (${V(s)}) łączy dwa punkty układu: przepuszcza sygnał zmienny (np. dźwięk), a blokuje składową stałą. To kondensator sprzęgający.`;
+                }
+                return big ? `${s.ref} (${V(s)}) to kondensator elektrolityczny: zwykle wygładza zasilanie albo przepuszcza sygnał dźwiękowy między stopniami. Ma biegunowość.`
+                    : `${s.ref} (${V(s)}) to mały kondensator: zwykle odsprzęga zasilanie, filtruje zakłócenia albo przenosi sygnał między stopniami.`;
+            }
+            if (s.kind === 'L') return `${s.ref} (${V(s)}) to cewka: gromadzi energię w polu magnetycznym i przeciwstawia się szybkim zmianom prądu. Służy do filtrów i obwodów rezonansowych.`;
+            if (s.kind === 'BT') return `${s.ref}${s.value ? ' (' + s.value + ')' : ''} to źródło zasilania całego układu.`;
+            if (s.kind === 'U') return `${s.ref}${s.value ? ' (' + s.value + ')' : ''} to układ scalony. Sprawdź w jego karcie katalogowej, który pin jest który (pin 1 oznacza kropka lub wcięcie).`;
+            return `${s.ref}: złącze lub element pomocniczy.`;
+        }
+
+        // ---------- co robi cały układ ----------
+        function meowExplainSections(sp) {
+            const S = meow.steps;
+            const guess = meowGuess(S);
+            const view = guess ? S.map(s => ({ ...s, pins: guess[s.ref] || null })) : S;
+            const V = x => sp ? meowSpokenValue(x) : meowValueText(x);
+            const by = k => view.filter(s => s.kind === k);
+            const R = by('R'), C = by('C'), Lc = by('L'), T = by('T'), U = by('U'), BT = by('BT');
+            const leds = view.filter(meowIsLed), dio = view.filter(s => s.kind === 'D' && !meowIsLed(s));
+            const secs = [];
+            const inv = [];
+            if (R.length) inv.push(`${R.length} ${meowPl(R.length, 'rezystor', 'rezystory', 'rezystorów')} (${R.map(s => `${s.ref} ${V(s)}`).join(', ')})`);
+            if (leds.length) inv.push(`${leds.length} ${meowPl(leds.length, 'diodę LED', 'diody LED', 'diod LED')} (${leds.map(s => s.ref).join(', ')})`);
+            if (dio.length) inv.push(`${dio.length} ${meowPl(dio.length, 'diodę', 'diody', 'diod')} (${dio.map(s => s.ref + (s.value ? ' ' + s.value : '')).join(', ')})`);
+            if (T.length) inv.push(`${T.length} ${meowPl(T.length, 'tranzystor', 'tranzystory', 'tranzystorów')} (${T.map(s => s.ref + (s.value ? ' ' + s.value : '')).join(', ')})`);
+            if (C.length) inv.push(`${C.length} ${meowPl(C.length, 'kondensator', 'kondensatory', 'kondensatorów')} (${C.map(s => `${s.ref} ${V(s)}`).join(', ')})`);
+            if (Lc.length) inv.push(`${Lc.length} ${meowPl(Lc.length, 'cewkę', 'cewki', 'cewek')}`);
+            if (U.length) inv.push(`${U.length} ${meowPl(U.length, 'układ scalony', 'układy scalone', 'układów scalonych')} (${U.map(s => s.ref + (s.value ? ' ' + s.value : '')).join(', ')})`);
+            if (BT.length) inv.push('zasilanie');
+            secs.push({ h: 'Co widzę na schemacie', t: inv.length ? `Widzę: ${inv.join('; ')}.` : 'Nie mam żadnych elementów.' });
+
+            let what;
+            if (T.length && leds.length) {
+                what = `To sterownik diody LED tranzystorem. Tranzystor działa jak elektroniczny włącznik: małym sygnałem na bazie (z wejścia, np. z Arduino albo przycisku) włączasz większy prąd, który zasila diodę. Rezystor przy diodzie ogranicza jej prąd, a rezystor przy bazie chroni tranzystor.`;
+            } else if (leds.length && !T.length && !U.length) {
+                what = `To układ zasilania ${meowPl(leds.length, 'diody LED', 'diod LED', 'diod LED')}: każda dioda dostaje własny rezystor ograniczający prąd. Gdy podasz zasilanie, diody świecą.`;
+            } else if (T.length >= 2 && C.length >= 3) {
+                what = `To wygląda na wzmacniacz tranzystorowy (na przykład sygnału audio). Rezystory ustawiają punkty pracy tranzystorów, kondensatory przenoszą sygnał między stopniami i filtrują zasilanie, a tranzystory wzmacniają sygnał. ${BT.length ? 'Całość zasila bateria.' : ''}`;
+            } else if (U.length) {
+                what = `To układ oparty o układ scalony ${U.map(s => s.value || s.ref).join(', ')}. Rezystory i kondensatory dookoła ustawiają jego pracę (wzmocnienie, czas albo częstotliwość).`;
+            } else if (T.length) {
+                what = 'To układ z tranzystorem, który pracuje jako przełącznik albo wzmacniacz.';
+            } else if (R.length && C.length) {
+                what = 'To najpewniej filtr albo układ czasowy zbudowany z rezystorów i kondensatorów.';
+            } else {
+                what = 'Z samych elementów trudno jednoznacznie określić działanie układu.';
+            }
+            secs.push({ h: 'Na czym polega ten układ', t: what });
+
+            const roles = view.filter(s => s.kind !== 'J').map(s => meowRoleText(s, view, sp));
+            secs.push({ h: 'Rola elementów', t: roles.join(' ') });
+
+            let note;
+            if (S.some(s => s.pins)) note = 'Opis opiera się na połączeniach odczytanych ze schematu.';
+            else if (guess) note = 'Połączeń nie odczytałem ze zdjęcia, więc opisuję typowy układ z takich elementów. To przypuszczenie: porównaj z własnym schematem.';
+            else note = 'Połączeń nie odczytałem, więc opisuję typowe role elementów. Porównaj z własnym schematem.';
+            secs.push({ h: 'Uwaga', t: note });
+            return { secs, guess, view };
+        }
+
+        function meowShowCard(title, secs, extraHtml) {
+            const el = document.getElementById('meow-explain');
+            el.innerHTML = `<div class="meow-stepno">${esc(title)}</div>` + secs.map(x => `<h4>${esc(x.h)}</h4><p>${esc(x.t).replace(/\n/g, '<br>')}</p>`).join('') + (extraHtml || '');
+            el.hidden = false;
+            if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        const meowSpeakable = secs => secs.map(x => x.t).join(' ');
+
+        function meowExplain() {
+            if (!meow.steps.length) { meowSay('Najpierw wgraj schemat albo listę elementów.'); return; }
+            const w = meowExplainSections(false), sp = meowExplainSections(true);
+            meow.guess = w.guess || null;
+            meowShowCard('NA CZYM POLEGA SCHEMAT', w.secs, w.guess ? '<button class="mini-btn" onclick="meowApplyGuess()">Użyj tych połączeń w krokach</button>' : '');
+            meowSay(meowSpeakable(sp.secs), { bubble: '💬 Tłumaczę i czytam na głos. Opis jest też w ramce poniżej.' });
+        }
+        function meowExplainPart(ref) {
+            const S = meow.steps, guess = meowGuess(S);
+            const view = guess ? S.map(s => ({ ...s, pins: guess[s.ref] || null })) : S;
+            const s = view.find(x => x.ref.toUpperCase() === ref.toUpperCase());
+            if (!s) { meowSay(`Nie mam elementu ${ref} na liście.`); return; }
+            const w = meowRoleText(s, view, false), sp = meowRoleText(s, view, true);
+            meowShowCard(`DO CZEGO SŁUŻY ${s.ref}`, [{ h: meowStepName(s), t: w }]);
+            meowSay(sp, { bubble: '💬 ' + w });
+        }
+
+        // ---------- instrukcja startu: od czego zacząć i jak połączyć ----------
+        function meowIntroSections(sp) {
+            const S = meow.steps, ex = meowExplainSections(sp);
+            const view = ex.view;
+            const secs = [];
+            const first = ex.secs.find(x => x.h === 'Na czym polega ten układ');
+            if (first) secs.push({ h: 'Co budujemy', t: first.t });
+            const wired = view.some(s => s.pins);
+            secs.push({ h: 'Krok 1: przygotuj płytkę stykową', t: `Płytka stykowa ma w środku kolumny po pięć połączonych dziurek, a po bokach dwie długie szyny. Czerwona szyna to plus zasilania, niebieska to masa. ${wired ? 'Każdy węzeł ze schematu, czyli punkt, w którym łączą się nóżki, dostaje własną kolumnę.' : 'Elementy, które mają być połączone, wkładaj nóżkami do tej samej kolumny.'} Na razie nie podłączaj zasilania.` });
+            const kinds = [['R', 'rezystory'], ['D', 'diody'], ['L', 'cewki'], ['C', 'kondensatory'], ['T', 'tranzystory'], ['U', 'układy scalone']];
+            const ord = [];
+            for (const [k, name] of kinds) {
+                const l = view.filter(s => s.kind === k && !(k === 'C' && s.polar));
+                if (l.length) ord.push(`${name} (${l.map(s => s.ref).join(', ')})`);
+            }
+            const el = view.filter(s => s.kind === 'C' && s.polar);
+            if (el.length) ord.push(`kondensatory elektrolityczne (${el.map(s => s.ref).join(', ')})`);
+            secs.push({ h: 'Krok 2: kolejność montażu', t: `Montuj po kolei: ${ord.join(', potem ')}. Zasilanie podłącz na samym końcu, kiedy wszystko jest sprawdzone.` });
+            let conn;
+            if (wired) {
+                const keep = meow.steps; meow.steps = view;
+                try {
+                    const plan = meowNetPlan();
+                    const lines = view.filter(s => s.pins && s.kind !== 'BT').map(s => `${s.ref}: ${meowWireText(s)}`);
+                    conn = `${ex.guess ? 'To proponowane połączenia typowego układu, nie odczyt ze zdjęcia. ' : ''}${meowNetTable(plan)}.\n` + lines.join('\n');
+                } finally { meow.steps = keep; }
+            } else {
+                conn = 'Nie mam połączeń odczytanych ze schematu. Rozkładaj elementy według schematu: nóżki, które na rysunku łączy kreska, wkładaj do jednej kolumny. Przy każdym kroku powiem, który to element. Możesz też wpisać połączenia w liście, na przykład „R1 1k > 1=VCC 2=N1”, a będę mówić dokładnie, co gdzie włożyć.';
+            }
+            secs.push({ h: 'Krok 3: jak to połączyć', t: conn });
+            return { secs, guess: ex.guess };
+        }
+        function meowIntro(speakFirstStep, prefix) {
+            if (!meow.steps.length) { meowSay('Najpierw wgraj schemat albo listę elementów.'); return; }
+            const w = meowIntroSections(false), sp = meowIntroSections(true);
+            meow.guess = w.guess || null;
+            meowShowCard('OD CZEGO ZACZĄĆ', w.secs, w.guess ? '<button class="mini-btn" onclick="meowApplyGuess()">Użyj tych połączeń w krokach</button>' : '');
+            const spoken = sp.secs.filter(x => !/^Krok 3/.test(x.h) || !w.guess).map(x => x.t.replace(/\n/g, ' ')).join(' ');
+            const tail = w.guess ? ' Proponowane połączenia masz w ramce na ekranie. Dotknij: użyj tych połączeń w krokach, jeśli zgadzają się ze schematem.' : '';
+            const first = speakFirstStep ? ' ' + meowInstruction(meow.steps[meow.cur] || meow.steps[0], (meow.cur || 0) + 1) : '';
+            return meowSay((prefix ? prefix + ' ' : '') + spoken + tail + first, { bubble: '🧭 Mówię, od czego zacząć. Opis jest też w ramce poniżej.' });
+        }
+
         function meowSave() { try { localStorage.setItem(MEOW_KEY, JSON.stringify({ steps: meow.steps, cur: meow.cur })); } catch (e) { /* brak pamięci */ } }
         function meowLoad() {
             try {
@@ -1848,14 +2104,6 @@
         }
 
         // ---------- wejście z listy / schematu ----------
-        const MEOW_DEMO = `R1 1M\nR2 100k\nR3 470k\nR4 6,8k\nR5 1k\nR6 1k\nR7 100k\nC1 100nF\nC2 10nF\nC3 10uF\nC4 100nF\nC5 100nF\nT1 BC413C\nT2 2N3906\nT3 2N3906\nBT1 9V\nGn1\nGn2`;
-        const MEOW_EX = {
-            amp: MEOW_DEMO,
-            led3: 'R1 120R > 1=VCC 2=N1\nLED1 > A=N1 K=GND\nR4 120R > 1=VCC 2=N2\nLED2 > A=N2 K=STER\nR5 120R > 1=VCC 2=N3\nLED3 > A=N3 K=GND',
-            drv: 'R2 120R > 1=VCC 2=N1\nLED4 > A=N1 K=N2\nT1 BC547 > C=N2 B=N3 E=GND\nR3 10k > 1=SIG 2=N3'
-        };
-        function meowDemo(which) { document.getElementById('meow-list').value = MEOW_EX[which || 'amp']; meowBuildFromText(true); }
-
         function meowBuildFromText(announce) {
             const text = document.getElementById('meow-list').value;
             const { parts } = meowParseText(text);
@@ -1867,25 +2115,27 @@
             el.innerHTML = html;
             el.style.color = warn ? 'var(--accent-yellow)' : 'var(--text-muted)';
         }
-        function meowStart(parts, missing, announce) {
+        function meowStart(parts, missing, announce, created) {
             meow.steps = meowMakeSteps(parts);
             meow.cur = 0;
             document.getElementById('meow-list').value = parts.map(meowLine).join('\n');
             document.getElementById('meow-run').hidden = false;
-            document.getElementById('meow-list-box').open = missing.length > 0 || parts.some(p => !p.value && p.kind !== 'J');
+            document.getElementById('meow-list-box').open = missing.length > 0 || parts.some(p => !p.value && p.kind !== 'J' && !(p.kind === 'D' && /^LED/.test(p.ref)));
             meowSave();
             meowRender();
             const unknown = meow.steps.filter(s => !s.num && ['R', 'C', 'L'].includes(s.kind)).length;
-            let msg = `Mam ${meow.steps.length} kroków.`;
+            let msg = `Mam ${meow.steps.length} ${meowPl(meow.steps.length, 'element', 'elementy', 'elementów')} do zmontowania.`;
+            if (created && created.length) msg += ` Znalazłem typ elementu bez oznaczenia i dodałem ${created.join(', ')}.`;
             if (missing.length) msg += ` Brakowało oznaczeń ${missing.join(', ')}: dopisałem je bez wartości, uzupełnij na liście.`;
-            if (unknown) msg += ` ${unknown} elementów nie ma odczytanej wartości: sprawdź listę.`;
+            if (unknown) msg += ` ${unknown} ${meowPl(unknown, 'element nie ma', 'elementy nie mają', 'elementów nie ma')} odczytanej wartości: sprawdź listę.`;
             const wired = meow.steps.filter(s => s.pins).length;
             const plan = wired ? meowNetPlan() : null;
-            if (wired) msg += ` Znam połączenia ${wired} elementów, więc będę mówić, co gdzie włożyć.`;
-            else msg += ' Nie mam połączeń ze schematu: powiem, jakie elementy włożyć, a połączenia dopisz w liście (np. „R1 1k > 1=VCC 2=N1”).';
+            if (wired) msg += ` Znam połączenia ${wired} elementów.`;
+            else msg += ' Połączeń ze schematu nie odczytałem, ale powiem, od czego zacząć.';
             meowSetStatus(esc(msg) + (wired ? '<br>' + esc(meowNetTable(plan)) : ''), missing.length || unknown);
-            const intro = wired ? `Najpierw przygotuj płytkę stykową: ${plan.plus ? `czerwona szyna to ${plan.plus}` : 'czerwona szyna to plus zasilania'}, niebieska szyna to ${plan.gnd || 'masa'}. Każdy pozostały węzeł dostaje osobną kolumnę. ` : '';
-            if (announce !== false) meowSay(`${msg} ${intro}${meowInstruction(meow.steps[0], 1)}`);
+            if (announce !== false) {
+                meowIntro(true, msg);
+            } else { const w = meowIntroSections(false); meowShowCard('OD CZEGO ZACZĄĆ', w.secs); }
         }
 
         function meowImageToCanvas(file) {
@@ -1941,7 +2191,7 @@
                     if (pr2.valued > pr.valued || (pr2.valued === pr.valued && pr2.parts.length > pr.parts.length && pr2.parts.length <= 40)) pr = pr2;
                 }
                 if (pr.parts.length > 45) { meowSetStatus('To zdjęcie nie wygląda na schemat (odczytałem za dużo przypadkowych napisów). Zrób ostrzejsze, prostsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
-                if (pr.parts.length >= (colored ? 1 : 2)) { meowStart(pr.parts, pr.missing, true); return; }
+                if (pr.parts.length >= (colored ? 1 : 2)) { meowStart(pr.parts, pr.missing, true, pr.created); return; }
                 if (colored) { meowSetStatus('Nie znalazłem oznaczeń elementów (R1, C1…). Zrób ostrzejsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
                 const words = [];
                 const base = Math.max(canvas.width, canvas.height);
@@ -1958,12 +2208,12 @@
                         words.push({ text: w.text, x0: w.bbox.x0 / k, y0: w.bbox.y0 / k, x1: w.bbox.x1 / k, y1: w.bbox.y1 / k, conf: w.confidence });
                     }
                 }
-                const { parts, missing } = meowParseWords(meowMergeWords(words));
+                const { parts, missing, created } = meowParseWords(meowMergeWords(words));
                 if (!parts.length) { meowSetStatus('Nie znalazłem oznaczeń elementów (R1, C1…). Zrób ostrzejsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
-                meowStart(parts, missing, true);
+                meowStart(parts, missing, true, created);
             } catch (err) {
                 console.error('M.E.O.W.:', err);
-                meowSetStatus('⚠️ Nie mogę odczytać schematu (bez internetu OCR nie działa). Wpisz listę „R1 1k” w polu poniżej albo użyj przykładu.', true);
+                meowSetStatus('⚠️ Nie mogę odczytać schematu (bez internetu OCR nie działa). Wpisz listę „R1 1k” w polu poniżej.', true);
                 document.getElementById('meow-list-box').open = true;
             }
         }
@@ -2618,6 +2868,10 @@
             const t = meowNorm(raw);
             if (!t) return;
             if (!meow.steps.length) { meowSay('Najpierw wgraj schemat albo listę elementów.'); return; }
+            const pm = t.match(/\b(led|r|c|l|t|d|u|bt)\s*(\d{1,2})\b/);
+            if (/do czego sluzy|po co (jest|mi)|jaka (jest )?rola|co robi|wyjasnij|wytlumacz|opisz|co to (jest|za)/.test(t) && pm) return meowExplainPart(pm[1].toUpperCase() + pm[2]);
+            if (/na czym polega|polega (ten )?(schemat|uklad)|wyjasnij|wytlumacz|jak dziala|co to za uklad|co robi (ten )?(uklad|schemat)|opisz (ten )?(schemat|uklad)|do czego (sluzy|jest) (ten )?(uklad|schemat)/.test(t)) return meowExplain();
+            if (/od czego zaczac|jak (to )?(polaczyc|zlozyc|zmontowac)|jak zaczac|zacznij od poczatku|instrukcj|przygotow/.test(t)) return meowIntro();
             if (/sprawdz|czy to (jest )?(ten|ta|to)|weryfik|rozpoznaj/.test(t)) return meowCheck();
             if (/zatwierdz|potwierdz|zgadza sie|^ok$|^tak$|gotowe|zrobione/.test(t)) return meowApprove();
             if (/dalej|nastepn|kolejn|przejdz/.test(t)) return meowNext();
@@ -2626,7 +2880,7 @@
             if (/pomin/.test(t)) return meowSkip();
             if (/cisza|wycisz|stop/.test(t)) { if (!meow.mute) meowToggleMute(); return; }
             if (/od nowa|resetuj/.test(t)) return meowReset();
-            meowSay('Nie rozumiem. Powiedz: sprawdź element, dalej, powtórz, wstecz albo zatwierdź.');
+            meowSay('Nie rozumiem. Powiedz: sprawdź element, dalej, powtórz, wstecz, zatwierdź, na czym polega schemat, od czego zacząć albo do czego służy R1.');
         }
         function meowTextCommand() {
             const inp = document.getElementById('meow-cmd');
@@ -2646,7 +2900,7 @@
                     const alts = [...r].map(a => a.transcript);
                     document.getElementById('meow-heard').textContent = `🎤 „${alts[0]}”`;
                     // wybierz wariant, który jest komendą
-                    meowCommand(alts.find(a => /sprawdz|zatwierdz|dalej|powtorz|wstecz|pomin|cisza|czy to|nastepn|od nowa/.test(meowNorm(a))) || alts[0]);
+                    meowCommand(alts.find(a => /sprawdz|zatwierdz|dalej|powtorz|wstecz|pomin|cisza|czy to|nastepn|od nowa|polega|wyjasn|wytlum|opisz|dziala|zaczac|polaczyc|sluzy/.test(meowNorm(a))) || alts[0]);
                 };
                 rec.onerror = e => {
                     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { meow.listening = false; meowMicUi(); meowBubble('Brak zgody na mikrofon. Użyj pola tekstowego.', 'bad'); }
@@ -2681,7 +2935,7 @@
                     document.getElementById('meow-list').value = meow.steps.map(meowLine).join('\n');
                     meowRender();
                     meowSetStatus('Przywrócono ostatnią listę kroków.');
-                } else meowBubble('Wgraj zdjęcie schematu, plik z listą albo dotknij „Przykład”.');
+                } else meowBubble('Wgraj zdjęcie schematu albo plik z listą elementów.');
             }
         }
         function meowLeave() {
@@ -2710,10 +2964,11 @@
                 <h4>1. Wgraj schemat albo listę</h4>
                 <ul><li><b>📷 Zdjęcie schematu</b> - zrób zdjęcie schematu ideowego (ostre, proste, dobre światło).</li>
                 <li><b>🖼 Wgraj plik</b> - obraz schematu (JPG/PNG) albo plik .txt / .csv z listą.</li>
-                <li><b>⭐ Przykład</b> - gotowy układ, żeby wypróbować aplikację.</li>
+                <li>Po wczytaniu M.E.O.W. mówi i pisze, <b>od czego zacząć</b>: jak przygotować płytkę, w jakiej kolejności montować i jak połączyć elementy.</li>
+                <li>Pytanie <b>„na czym polega schemat?”</b> (przycisk 💬 albo głosem, także „do czego służy R3?”) uruchamia wyjaśnienie, które M.E.O.W. czyta na głos i pokazuje w ramce.</li>
                 <li>Odczyt oznaczeń ze zdjęcia (R1, C2, T1…) wymaga internetu przy pierwszym użyciu i <b>nie jest nieomylny</b>. Po odczycie <b>sprawdź listę</b>: w polu „Lista elementów” popraw literówki i braki, po jednym elemencie w linii (np. <b>R1 1k</b>, <b>C2 100nF</b>, <b>T1 BC547</b>) i dotknij „Zbuduj kroki z listy”.</li></ul>
                 <h4>Połączenia ze schematu</h4>
-                <p>Przy <b>kolorowym schemacie</b> (np. z programu EAGLE: zielone przewody, czerwone symbole) M.E.O.W. czyta też połączenia i mówi, <b>co gdzie włożyć</b>: do której szyny (czerwona = zasilanie, niebieska = masa) albo której kolumny płytki stykowej. Kolumna to 5 połączonych dziurek, a każdy węzeł schematu dostaje własną kolumnę. Połączenia są w liście jako <b>R1 120R &gt; 1=VCC 2=N1</b>, <b>LED1 &gt; A=N1 K=GND</b> (A = anoda, K = katoda), <b>T1 BC547 &gt; C=N2 B=N3 E=GND</b>. <b>Zawsze porównaj z własnym schematem</b> i popraw w liście, jeśli coś się nie zgadza. Przy czarno-białych zdjęciach połączeń nie odczytuję: dopisz je ręcznie w liście albo użyj przykładów.</p>
+                <p>Przy <b>kolorowym schemacie</b> (np. z programu EAGLE: zielone przewody, czerwone symbole) M.E.O.W. czyta też połączenia i mówi, <b>co gdzie włożyć</b>: do której szyny (czerwona = zasilanie, niebieska = masa) albo której kolumny płytki stykowej. Kolumna to 5 połączonych dziurek, a każdy węzeł schematu dostaje własną kolumnę. Połączenia są w liście jako <b>R1 120R &gt; 1=VCC 2=N1</b>, <b>LED1 &gt; A=N1 K=GND</b> (A = anoda, K = katoda), <b>T1 BC547 &gt; C=N2 B=N3 E=GND</b>. <b>Zawsze porównaj z własnym schematem</b> i popraw w liście, jeśli coś się nie zgadza. Przy czarno-białych zdjęciach połączeń nie odczytuję: dla prostych układów (LED z rezystorem, LED z tranzystorem) proponuję typowe połączenia i wyraźnie to zaznaczam, a Ty zatwierdzasz je przyciskiem. Inne połączenia dopisz w liście.</p>
                 <h4>2. Kroki</h4>
                 <p>Elementy są ułożone w sensownej kolejności montażu (rezystory, diody, cewki, kondensatory, tranzystory, elektrolity, złącza, zasilanie). Aktualny krok jest podświetlony. Dotknij dowolnego kroku, by do niego przejść. M.E.O.W. czyta każdy krok na głos po polsku. <b>🔇</b> wycisza głos, <b>🔁 Powtórz</b> czyta krok jeszcze raz.</p>
                 <h4>3. Sprawdzanie elementu kamerą</h4>
@@ -2762,7 +3017,7 @@
                 <li><b>Odsprzęganie zasilania:</b> „kondensatory dla ESP32” (też STM32, Arduino), np. 100 nF ceramiczny + elektrolit.</li>
                 <li><b>Rezonans LC:</b> „rezonans 7 MHz” albo „rezonans cewka 10uH i 100nF”. Wzór: f = 1 / (2 * pi * pierwiastek(L * C)).</li>
                 <li><b>Prąd cewki (nasycenie):</b> „cewka 10uH mała SMD, układ pobiera 1A” (szacunek z rozmiaru) albo „cewka wytrzymuje 200mA, układ pobiera 1A” (gdy znasz limit z karty).</li>
-                <li><b>Kalkulator zwojów:</b> cewki powietrzne i toroidy nie mają kodu. Rozwiń „🧲 Kalkulator zwojów” albo napisz „cewka powietrzna 20 zwojów średnica 10 mm długość 15 mm”, „ile zwojów: cewka powietrzna 2uH średnica 8mm drut 0.5mm”, „toroid 20 zwojów AL 4.9”. Wzór: L [µH] = n^2 * d^2 / (457,2 * d + 1016 * l), d i l w mm.</li></ul>
+                <li><b>Kalkulator zwojów:</b> cewki powietrzne i toroidy nie mają kodu. Rozwiń „🧲 Kalkulator zwojów” albo napisz „cewka powietrzna 20 zwojów średnica 10 mm długość 15 mm”, „ile zwojów: cewka powietrzna 2uH średnica 8mm drut 0.5mm”, „toroid 20 zwojów AL 4.9”. Wzór: indukcyjność [µH] = zwoje² · średnica² / (457,2 · średnica + 1016 · długość), średnica i długość w mm.</li></ul>
                 <h4>Wyjaśnienia</h4>
                 <ul><li><b>fc</b> to częstotliwość graniczna filtru. Sygnał nie znika tam nagle, tylko jest osłabiony o ok. 3 dB.</li>
                 <li><b>t = R * C</b> to stała czasowa: po czasie t kondensator ma ok. 63% napięcia, po 5 * t ponad 99%.</li>
@@ -4226,9 +4481,9 @@
             let b = '';
             for (let i = 0; i < N; i++) b += `<ellipse cx="${x0 + step * i}" cy="${mid}" rx="9" ry="34" fill="none" stroke="#40c4ff" stroke-width="3"/>`;
             b += wire(`M${x0} ${bot} H${x0 - 22}`) + term(x0 - 27, bot, '', -10) + wire(`M${xN} ${top} H${xN + 22}`) + term(xN + 27, top, '', -10);
-            b += wire(`M${xN + 52} ${top} V${bot} M${xN + 46} ${top} H${xN + 58} M${xN + 46} ${bot} H${xN + 58}`) + tag(xN + 64, mid + 4, 'd', d ? `${d} mm` : '');
-            b += wire(`M${x0 - 9} 150 H${xN + 9} M${x0 - 9} 143 V157 M${xN + 9} 143 V157`) + tag((x0 + xN) / 2, 172, 'l', l ? `${l} mm` : '', 'middle');
-            b += tag((x0 + xN) / 2, 28, `n = ${n}`, 'zwojów', 'middle');
+            b += wire(`M${xN + 52} ${top} V${bot} M${xN + 46} ${top} H${xN + 58} M${xN + 46} ${bot} H${xN + 58}`) + tag(xN + 64, mid + 4, 'średnica', d ? `${d} mm` : '');
+            b += wire(`M${x0 - 9} 150 H${xN + 9} M${x0 - 9} 143 V157 M${xN + 9} 143 V157`) + tag((x0 + xN) / 2, 172, 'długość', l ? `${l} mm` : '', 'middle');
+            b += tag((x0 + xN) / 2, 28, `${n}`, 'zwojów', 'middle');
             return svgWrap(185, b, 320);
         }
 
@@ -4239,8 +4494,8 @@
                 if (html) return html;
                 const open = '<p><button class="mini-btn" onclick="openCoil()">🧲 Otwórz kalkulator zwojów</button></p>';
                 return card('Cewka bez obudowy: potrzebuję danych', q.toroid
-                    ? `Rdzeń toroidalny: podaj liczbę zwojów i AL albo potrzebne L i AL, np. „toroid 20 zwojów AL 4.9” albo „toroid 10uH AL 4.9”.${open}`
-                    : `Cewki powietrzne nie mają kodu. Podaj <b>średnicę</b> i <b>długość</b> uzwojenia (albo średnicę drutu), plus liczbę zwojów lub potrzebne L, np.:
+                    ? `Rdzeń toroidalny: podaj liczbę zwojów i współczynnik AL albo potrzebną indukcyjność i AL, np. „toroid 20 zwojów AL 4.9” albo „toroid 10uH AL 4.9”.${open}`
+                    : `Cewki powietrzne nie mają kodu. Podaj <b>średnicę</b> i <b>długość</b> uzwojenia (albo średnicę drutu), plus liczbę zwojów lub potrzebną indukcyjność, np.:
                        <ul><li>„cewka powietrzna 20 zwojów średnica 10 mm długość 15 mm”</li><li>„ile zwojów: cewka powietrzna 2uH średnica 8mm drut 0.5mm”</li></ul>${open}`);
             },
             rcfilter(q) {
@@ -4378,11 +4633,11 @@
         }
 
         const mmText = x => `${Number(x.toPrecision(3))} mm`;
-        const COIL_CHECK = 'Wynik jest szacunkiem (zwykle ±5-10%). Gotową cewkę <b>zmierz miernikiem RLC</b> i skoryguj: rozciągnięcie zwojów zmniejsza L, ściśnięcie zwiększa.';
+        const COIL_CHECK = 'Wynik jest szacunkiem (zwykle ±5-10%). Gotową cewkę <b>zmierz miernikiem RLC</b> i skoryguj: rozciągnięcie zwojów zmniejsza indukcyjność, ściśnięcie ją zwiększa.';
 
         function airWarnings(n, d, l) {
             const w = [];
-            if (l < 0.4 * d) w.push('⚠️ Cewka jest krótka w stosunku do średnicy (l < 0,4 * d). Wzór jest wtedy mniej dokładny.');
+            if (l < 0.4 * d) w.push('⚠️ Cewka jest krótka w stosunku do średnicy (długość mniejsza niż 0,4 średnicy). Wzór jest wtedy mniej dokładny.');
             if (n < 3) w.push('⚠️ Mało zwojów: wynik jest tylko orientacyjny.');
             return w;
         }
@@ -4396,9 +4651,9 @@
                 const rdc = 1.72e-8 * wireLen / (Math.PI * Math.pow(w / 2000, 2));
                 extra += `<li>Rezystancja drutu miedzianego ${mmText(w)}: ok. <b>${si(rdc, 'Ω')}</b>.</li>`;
             }
-            return card('Cewka powietrzna: indukcyjność', `Dla n = ${n} zwojów, d = ${mmText(d)}, l = ${mmText(length)}:<div class="big">L ≈ ${si(L * 1e-6, 'H')}</div>
-                <p>L [µH] = n^2 * d^2 / (457,2 * d + 1016 * l), gdzie d i l w mm (wzór Wheelera dla cewki jednowarstwowej).</p>` + coilSchema(n, mmText(d).replace(' mm', ''), mmText(length).replace(' mm', '')) +
-                rows([...airWarnings(n, d, length), ...[`d to średnica <b>środka drutu</b>: średnica trzpienia + średnica drutu.`], COIL_CHECK]) + `<ul>${extra}</ul>`) +
+            return card('Cewka powietrzna: indukcyjność', `Dla ${n} zwojów, średnicy ${mmText(d)} i długości ${mmText(length)}:<div class="big">indukcyjność ≈ ${si(L * 1e-6, 'H')}</div>
+                <p>Wzór: indukcyjność [µH] = zwoje² · średnica² / (457,2 · średnica + 1016 · długość), gdzie średnica i długość są w mm (wzór Wheelera dla cewki jednowarstwowej).</p>` + coilSchema(n, mmText(d).replace(' mm', ''), mmText(length).replace(' mm', '')) +
+                rows([...airWarnings(n, d, length), ...[`Średnica cewki to średnica <b>środka drutu</b>: średnica trzpienia + średnica drutu.`], COIL_CHECK]) + `<ul>${extra}</ul>`) +
                 card('Jak nawinąć', `<ol><li>Weź trzpień (np. wiertło albo rurkę) o średnicy ok. ${mmText(Math.max(d - (w || 0), 0.5))}.</li>
                 <li>Nawiń <b>${n}</b> zwojów <b>obok siebie, w jednej warstwie</b>${l ? `, rozciągając uzwojenie na ${mmText(l)}` : ' (zwoje przylegają)'}. Drut emaliowany.</li>
                 <li>Zdejmij lakier z końcówek (nożykiem albo papierem ściernym) i przylutuj.</li>
@@ -4409,16 +4664,16 @@
             const n = turnsAir(Lu, d, l, w);
             const lo = Math.max(1, Math.floor(n)), hi = Math.ceil(n);
             const lenOf = k => l || k * w;
-            const rowFor = k => `<li><b>${k} zwojów</b>: L ≈ ${si(wheeler(k, d, lenOf(k)) * 1e-6, 'H')}${l ? '' : `, długość ${mmText(k * w)}`}</li>`;
-            return card('Cewka powietrzna: ile zwojów?', `Dla L = ${si(Lu * 1e-6, 'H')}, d = ${mmText(d)}${l ? `, l = ${mmText(l)}` : `, drutu ${mmText(w)} (zwoje przylegające)`}:<div class="big">n ≈ ${Number(n.toPrecision(3))} zwojów</div>
-                <p>n = pierwiastek(L * (457,2 * d + 1016 * l)) / d (L w µH, d i l w mm).</p>` + coilSchema(Number(n.toPrecision(3)), mmText(d).replace(' mm', ''), l ? mmText(l).replace(' mm', '') : mmText(n * w).replace(' mm', '')) +
+            const rowFor = k => `<li><b>${k} zwojów</b>: indukcyjność ≈ ${si(wheeler(k, d, lenOf(k)) * 1e-6, 'H')}${l ? '' : `, długość ${mmText(k * w)}`}</li>`;
+            return card('Cewka powietrzna: ile zwojów?', `Dla indukcyjności ${si(Lu * 1e-6, 'H')}, średnicy ${mmText(d)}${l ? ` i długości ${mmText(l)}` : ` i drutu ${mmText(w)} (zwoje przylegające)`}:<div class="big">n ≈ ${Number(n.toPrecision(3))} zwojów</div>
+                <p>Wzór: zwoje = pierwiastek(indukcyjność · (457,2 · średnica + 1016 · długość)) / średnica (indukcyjność w µH, średnica i długość w mm).</p>` + coilSchema(Number(n.toPrecision(3)), mmText(d).replace(' mm', ''), l ? mmText(l).replace(' mm', '') : mmText(n * w).replace(' mm', '')) +
                 `<p>Najbliższe całkowite liczby zwojów:</p><ul>${rowFor(lo)}${hi !== lo ? rowFor(hi) : ''}</ul>` +
                 rows([...airWarnings(n, d, lenOf(n)), 'Nawiń trochę więcej zwojów, zmierz miernikiem i odwijaj albo ściskaj uzwojenie, aż trafisz w wartość.', COIL_CHECK]));
         }
 
         function torAnswer(n, AL) {
             const L = AL * n * n / 1000;
-            return card('Toroid: indukcyjność', `Dla n = ${n} zwojów i AL = ${AL} nH/zwój^2:<div class="big">L ≈ ${si(L * 1e-6, 'H')}</div><p>L [nH] = AL * n^2</p>` +
+            return card('Toroid: indukcyjność', `Dla ${n} zwojów i współczynnika rdzenia AL = ${AL} nH na zwój kwadrat:<div class="big">indukcyjność ≈ ${si(L * 1e-6, 'H')}</div><p>Wzór: indukcyjność [nH] = AL · zwoje²</p>` +
                 rows(['Zwoje licz po przejściach drutu przez otwór rdzenia (każde przeciągnięcie = 1 zwój).', 'Rozłóż zwoje równomiernie na całym obwodzie rdzenia.',
                     'Wartość AL weź z karty katalogowej rdzenia. Duży prąd może nasycić rdzeń (sprawdź limit w karcie).', COIL_CHECK]));
         }
@@ -4426,17 +4681,17 @@
         function torTurnsAnswer(Lu, AL) {
             const n = Math.sqrt(Lu * 1000 / AL);
             const lo = Math.max(1, Math.floor(n)), hi = Math.ceil(n);
-            const rowFor = k => `<li><b>${k} zwojów</b>: L ≈ ${si(AL * k * k * 1e-9, 'H')}</li>`;
-            return card('Toroid: ile zwojów?', `Dla L = ${si(Lu * 1e-6, 'H')} i AL = ${AL} nH/zwój^2:<div class="big">n ≈ ${Number(n.toPrecision(3))} zwojów</div><p>n = pierwiastek(L [nH] / AL)</p>
+            const rowFor = k => `<li><b>${k} zwojów</b>: indukcyjność ≈ ${si(AL * k * k * 1e-9, 'H')}</li>`;
+            return card('Toroid: ile zwojów?', `Dla indukcyjności ${si(Lu * 1e-6, 'H')} i współczynnika rdzenia AL = ${AL} nH na zwój kwadrat:<div class="big">≈ ${Number(n.toPrecision(3))} zwojów</div><p>Wzór: zwoje = pierwiastek(indukcyjność [nH] / AL)</p>
                 <ul>${rowFor(lo)}${hi !== lo ? rowFor(hi) : ''}</ul>` + rows(['Zwoje licz po przejściach drutu przez otwór rdzenia.', 'AL weź z karty katalogowej rdzenia.', COIL_CHECK]));
         }
 
         const CORES = [['T37-2', 4.0], ['T50-2', 4.9], ['T68-2', 5.7], ['FT37-43', 420], ['FT50-43', 523]];
         const COIL_MODES = {
-            'air-l': { name: 'Cewka powietrzna: policz L (znam zwoje)', fields: [['n', 'Liczba zwojów'], ['d', 'Średnica cewki d [mm] (środek drutu)'], ['l', 'Długość uzwojenia l [mm] (puste = zwoje przylegające)'], ['w', 'Średnica drutu [mm] (opcjonalnie)']], need: ['n', 'd'] },
-            'air-n': { name: 'Cewka powietrzna: ile zwojów dla L', fields: [['L', 'Potrzebna indukcyjność L [µH]'], ['d', 'Średnica cewki d [mm] (środek drutu)'], ['l', 'Długość uzwojenia l [mm] (puste = zwoje przylegające)'], ['w', 'Średnica drutu [mm] (gdy brak długości)']], need: ['L', 'd'] },
-            'tor-l': { name: 'Toroid: policz L (znam zwoje)', fields: [['n', 'Liczba zwojów'], ['AL', 'AL rdzenia [nH/zwój^2]']], need: ['n', 'AL'], cores: true },
-            'tor-n': { name: 'Toroid: ile zwojów dla L', fields: [['L', 'Potrzebna indukcyjność L [µH]'], ['AL', 'AL rdzenia [nH/zwój^2]']], need: ['L', 'AL'], cores: true }
+            'air-l': { name: 'Cewka powietrzna: policz indukcyjność (znam zwoje)', fields: [['n', 'Liczba zwojów'], ['d', 'Średnica cewki [mm] (środek drutu)'], ['l', 'Długość uzwojenia [mm] (puste = zwoje przylegające)'], ['w', 'Średnica drutu [mm] (opcjonalnie)']], need: ['n', 'd'] },
+            'air-n': { name: 'Cewka powietrzna: ile zwojów dla indukcyjności', fields: [['L', 'Potrzebna indukcyjność [µH]'], ['d', 'Średnica cewki [mm] (środek drutu)'], ['l', 'Długość uzwojenia [mm] (puste = zwoje przylegające)'], ['w', 'Średnica drutu [mm] (gdy brak długości)']], need: ['L', 'd'] },
+            'tor-l': { name: 'Toroid: policz indukcyjność (znam zwoje)', fields: [['n', 'Liczba zwojów'], ['AL', 'Współczynnik AL rdzenia [nH na zwój kwadrat]']], need: ['n', 'AL'], cores: true },
+            'tor-n': { name: 'Toroid: ile zwojów dla indukcyjności', fields: [['L', 'Potrzebna indukcyjność [µH]'], ['AL', 'Współczynnik AL rdzenia [nH na zwój kwadrat]']], need: ['L', 'AL'], cores: true }
         };
 
         function renderCoilFields() {
