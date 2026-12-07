@@ -375,6 +375,13 @@
         #meow-view details summary { cursor: pointer; color: var(--accent-blue); font-size: 13px; margin-top: 8px; }
         .meow-say { background: var(--bg-color); border-left: 4px solid var(--accent-blue); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.4; min-height: 20px; }
         .meow-why { margin: 6px 0; font-size: 13px; color: var(--accent-mint); line-height: 1.4; }
+        .meow-crop { position: fixed; inset: 0; z-index: 1000; background: rgba(5,8,16,.94); display: flex; align-items: center; justify-content: center; }
+        .meow-crop[hidden] { display: none; }
+        .meow-crop-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; max-width: 100vw; }
+        .meow-crop-title { color: var(--text-muted); font-size: 14px; text-align: center; }
+        #meow-crop-cv { touch-action: none; max-width: 100%; border-radius: 8px; }
+        #meow-crop-ok { background: var(--accent-blue); color: #161622; font-weight: 700; }
+        .meow-crop-bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
         .meow-explain { margin-top: 8px; font-size: 14px; line-height: 1.45; }
         .meow-explain h4 { margin: 10px 0 2px; color: var(--accent-blue); font-size: 14px; }
         .meow-explain p { margin: 0; white-space: normal; }
@@ -685,10 +692,22 @@
             <div class="meow-title">M.E.O.W.<span>kopilot montażu</span></div>
             <div class="meow-load">
                 <label class="mini-btn filebtn">📷 Zdjęcie schematu<input type="file" accept="image/*" capture="environment" hidden onchange="meowLoadFile(this)"></label>
+                <button class="mini-btn" onclick="meowCropAndRead()">✂ Przytnij</button>
                 <button class="mini-btn" onclick="meowClearAll()">🗑 Reset</button>
                 <label class="mini-btn filebtn">🖼 Wgraj plik<input type="file" accept="image/*,.txt,.csv,text/plain" hidden onchange="meowLoadFile(this)"></label>
             </div>
             <img id="meow-sch" alt="Wgrany schemat" hidden>
+            <div id="meow-crop" class="meow-crop" hidden>
+                <div id="meow-crop-box" class="meow-crop-box">
+                    <div class="meow-crop-title">✂ Zaznacz sam schemat (przeciągnij ramkę lub jej rogi)</div>
+                    <canvas id="meow-crop-cv"></canvas>
+                    <div class="meow-crop-bar">
+                        <button class="mini-btn" id="meow-crop-cancel">Anuluj</button>
+                        <button class="mini-btn" id="meow-crop-all">Całe zdjęcie</button>
+                        <button class="mini-btn primary" id="meow-crop-ok">Przytnij i czytaj</button>
+                    </div>
+                </div>
+            </div>
             <div id="meow-ocr-status" class="hint" aria-live="polite"></div>
             <details id="meow-list-box"><summary>Lista elementów (edytuj)</summary>
                 <textarea id="meow-list" spellcheck="false" placeholder="Jedna linia = jeden element:&#10;R1 1k&#10;C1 100nF&#10;T1 BC547"></textarea>
@@ -2210,6 +2229,71 @@
                 img.src = url;
             });
         }
+        // ---------- przycinanie zdjęcia schematu ----------
+        function meowCropDialog(src) {
+            return new Promise(resolve => {
+                const wrap = document.getElementById('meow-crop'), cv = document.getElementById('meow-crop-cv');
+                const box = document.getElementById('meow-crop-box');
+                wrap.hidden = false;
+                const maxW = Math.min(window.innerWidth - 24, 900), maxH = Math.max(200, window.innerHeight * 0.68);
+                const k = Math.min(maxW / src.width, maxH / src.height, 1);
+                cv.width = Math.round(src.width * k); cv.height = Math.round(src.height * k);
+                const g = cv.getContext('2d');
+                const m = 0.04;
+                let r = { x: cv.width * m, y: cv.height * m, w: cv.width * (1 - 2 * m), h: cv.height * (1 - 2 * m) };
+                const HND = 26;
+                const draw = () => {
+                    g.drawImage(src, 0, 0, cv.width, cv.height);
+                    g.fillStyle = 'rgba(0,0,0,.55)';
+                    g.fillRect(0, 0, cv.width, r.y); g.fillRect(0, r.y + r.h, cv.width, cv.height - r.y - r.h);
+                    g.fillRect(0, r.y, r.x, r.h); g.fillRect(r.x + r.w, r.y, cv.width - r.x - r.w, r.h);
+                    g.strokeStyle = '#4fc3f7'; g.lineWidth = 2; g.strokeRect(r.x, r.y, r.w, r.h);
+                    g.fillStyle = '#4fc3f7';
+                    for (const [cx, cy] of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]]) g.fillRect(cx - 9, cy - 9, 18, 18);
+                };
+                draw();
+                let mode = null, start = null, r0 = null;
+                const pos = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * cv.width / b.width, y: (e.clientY - b.top) * cv.height / b.height }; };
+                const near = (p, x, y) => Math.abs(p.x - x) <= HND && Math.abs(p.y - y) <= HND;
+                const clamp = () => {
+                    r.w = Math.max(30, Math.min(r.w, cv.width)); r.h = Math.max(30, Math.min(r.h, cv.height));
+                    r.x = Math.max(0, Math.min(r.x, cv.width - r.w)); r.y = Math.max(0, Math.min(r.y, cv.height - r.h));
+                };
+                cv.onpointerdown = e => {
+                    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+                    const p = pos(e); start = p; r0 = { ...r };
+                    const R = r.x + r.w, B = r.y + r.h;
+                    if (near(p, r.x, r.y)) mode = 'nw'; else if (near(p, R, r.y)) mode = 'ne'; else if (near(p, r.x, B)) mode = 'sw'; else if (near(p, R, B)) mode = 'se';
+                    else if (p.x > r.x && p.x < R && p.y > r.y && p.y < B) mode = 'move'; else { mode = 'new'; r = { x: p.x, y: p.y, w: 1, h: 1 }; r0 = { ...r }; }
+                };
+                cv.onpointermove = e => {
+                    if (!mode) return; e.preventDefault();
+                    const p = pos(e), dx = p.x - start.x, dy = p.y - start.y;
+                    if (mode === 'move') { r.x = r0.x + dx; r.y = r0.y + dy; clamp(); }
+                    else if (mode === 'new') { r = { x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) }; }
+                    else {
+                        let x0 = r0.x, y0 = r0.y, x1 = r0.x + r0.w, y1 = r0.y + r0.h;
+                        if (mode.includes('w')) x0 = Math.min(r0.x + dx, x1 - 30); if (mode.includes('e')) x1 = Math.max(r0.x + r0.w + dx, x0 + 30);
+                        if (mode.includes('n')) y0 = Math.min(r0.y + dy, y1 - 30); if (mode.includes('s')) y1 = Math.max(r0.y + r0.h + dy, y0 + 30);
+                        r = { x: Math.max(0, x0), y: Math.max(0, y0), w: Math.min(cv.width, x1) - Math.max(0, x0), h: Math.min(cv.height, y1) - Math.max(0, y0) };
+                    }
+                    draw();
+                };
+                cv.onpointerup = cv.onpointercancel = () => { mode = null; if (r.w < 30 || r.h < 30) { r = { x: 0, y: 0, w: cv.width, h: cv.height }; draw(); } };
+                const done = v => { wrap.hidden = true; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null; resolve(v); };
+                document.getElementById('meow-crop-ok').onclick = () => {
+                    const sx = r.x / k, sy = r.y / k, sw = Math.min(src.width - sx, r.w / k), sh = Math.min(src.height - sy, r.h / k);
+                    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw)); c.height = Math.max(1, Math.round(sh));
+                    c.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+                    done(c);
+                };
+                document.getElementById('meow-crop-all').onclick = () => done(src);
+                document.getElementById('meow-crop-cancel').onclick = () => done(null);
+            });
+        }
+        // wynik odczytu: ile jest elementów z wartością albo połączeniami (do porównywania przebiegów)
+        const meowScore = pr => pr.parts.reduce((a, p) => a + 1 + (p.value ? 1 : 0) + (p.pins ? 1 : 0), 0) - (pr.parts.length > 45 ? 1000 : 0);
+
         async function meowLoadFile(input) {
             const file = input.files && input.files[0];
             input.value = '';
@@ -2221,54 +2305,81 @@
             }
             try {
                 meowSetStatus('⏳ Wczytuję schemat…');
-                const canvas = await meowImageToCanvas(file);
+                const full = await meowImageToCanvas(file);
+                meow.fullCanvas = full;
+                await meowCropAndRead();
+            } catch (err) {
+                console.error('M.E.O.W.:', err);
+                meowSetStatus('⚠️ Nie mogę wczytać obrazu. Wpisz listę „R1 1k” w polu poniżej.', true);
+                document.getElementById('meow-list-box').open = true;
+            }
+        }
+        // przycięcie (także ponowne) i odczyt
+        async function meowCropAndRead() {
+            if (!meow.fullCanvas) { meowSay('Najpierw zrób zdjęcie schematu.'); return; }
+            meowSetStatus('✂ Zaznacz sam schemat i dotknij „Przytnij i czytaj”.');
+            const canvas = await meowCropDialog(meow.fullCanvas);
+            if (!canvas) { meowSetStatus('Anulowano.'); return; }
+            try { const prev = document.getElementById('meow-sch'); prev.src = canvas.toDataURL('image/jpeg', 0.85); prev.hidden = false; } catch (e) { /* podgląd nieobowiązkowy */ }
+            await meowReadSchematic(canvas);
+        }
+        // odczyt całego obrazu wieloma skalami (zdjęcia, czarno-białe schematy)
+        async function meowGenericRead(canvas, worker) {
+            const words = [];
+            const base = Math.max(canvas.width, canvas.height);
+            const sizes = base < 1200 ? [base, 1400, 2200] : [Math.round(base / 2), Math.round(base * 0.75), base];
+            for (let i = 0; i < sizes.length; i++) {
+                meowSetStatus(`⏳ Czytam cały schemat… (${i + 1}/${sizes.length})`);
+                const k = sizes[i] / Math.max(canvas.width, canvas.height);
+                const c = document.createElement('canvas');
+                c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
+                const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.35)'; x.drawImage(canvas, 0, 0, c.width, c.height);
+                const { data } = await worker.recognize(c);
+                for (const w of (data.words || [])) {
+                    if (!w.bbox || !w.text || !w.text.trim()) continue;
+                    words.push({ text: w.text, x0: w.bbox.x0 / k, y0: w.bbox.y0 / k, x1: w.bbox.x1 / k, y1: w.bbox.y1 / k, conf: w.confidence });
+                }
+            }
+            return meowParseWords(meowMergeWords(words));
+        }
+        async function meowReadSchematic(canvas) {
+            try {
                 meowSetStatus('⏳ Czytam oznaczenia ze schematu (pierwszy raz potrzebny internet)…');
                 const worker = await ensureOcr();
                 const px0 = meowPixels(canvas);
                 const colored = meowIsColored(px0);
-                // jeden przebieg: napisy -> oznaczenia i wartości (+ połączenia dla kolorowych schematów)
-                const readOnce = async (px, label) => {
+                const readOnce = async (px, label, useExt) => {
                     const rwords = await meowReadRegions(px, worker, (i, n) => meowSetStatus(`⏳ Czytam napisy ze schematu${label}… (${i + 1}/${n})`));
                     let ext = null;
-                    if (colored) {
+                    if (useExt) {
                         meowSetStatus('⏳ Analizuję połączenia…');
                         try { ext = meowExtractNets(px, rwords); } catch (e) { console.error('M.E.O.W. połączenia:', e); }
                     }
+                    // połączeń nie ufamy, gdy liczba symboli nie zgadza się z liczbą oznaczeń (zdjęcie, szum): wtedy tylko napisy
+                    const refCount = new Set(rwords.map(w => meowRef(w.text)).filter(Boolean).map(r => r.ref)).size;
+                    if (ext && (ext.found < 2 || ext.found < 0.6 * refCount)) ext = null;
                     const pr = meowParseWords(meowMergeWords(rwords), { noFill: !!(ext && ext.found >= 2) });
                     if (ext) for (const p of pr.parts) {
                         const c = ext.comps.find(x => x.ref === p.ref);
                         if (c) { if (c.value) p.value = c.value; if (c.pins) p.pins = c.pins; }
                     }
-                    pr.valued = pr.parts.filter(p => p.value || p.pins).length;
                     return pr;
                 };
-                let pr = await readOnce(px0, '');
-                if (!colored && pr.valued < 3) {
-                    // zdjęcie ekranu albo papieru: wyczyść siatkę pikseli i tło, przeczytaj drugi raz i weź lepszy wynik
-                    const pr2 = await readOnce(meowCleanPhoto(px0), ' (czyszczenie zdjęcia)');
-                    if (pr2.valued > pr.valued || (pr2.valued === pr.valued && pr2.parts.length > pr.parts.length && pr2.parts.length <= 40)) pr = pr2;
+                let pr = await readOnce(px0, '', colored);
+                let weak = pr.parts.length < 3 || pr.parts.filter(p => p.value || p.pins).length < 0.6 * pr.parts.length;
+                if (weak && !colored) {
+                    const pr2 = await readOnce(meowCleanPhoto(px0), ' (czyszczenie zdjęcia)', false);
+                    if (meowScore(pr2) > meowScore(pr)) pr = pr2;
+                    weak = pr.parts.length < 3 || pr.parts.filter(p => p.value || p.pins).length < 0.6 * pr.parts.length;
                 }
-                if (pr.parts.length > 45) { meowSetStatus('To zdjęcie nie wygląda na schemat (odczytałem za dużo przypadkowych napisów). Zrób ostrzejsze, prostsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
-                if (pr.parts.length >= (colored ? 1 : 2)) { meowStart(pr.parts, pr.missing, true, pr.created); return; }
-                if (colored) { meowSetStatus('Nie znalazłem oznaczeń elementów (R1, C1…). Zrób ostrzejsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
-                const words = [];
-                const base = Math.max(canvas.width, canvas.height);
-                const sizes = base < 1200 ? [base, 1400, 2200] : [Math.round(base / 2), Math.round(base * 0.75), base];   // kilka skal: różne drobne napisy
-                for (let i = 0; i < sizes.length; i++) {
-                    meowSetStatus(`⏳ Czytam schemat… (${i + 1}/${sizes.length})`);
-                    const k = sizes[i] / Math.max(canvas.width, canvas.height);
-                    const c = document.createElement('canvas');
-                    c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
-                    const x = c.getContext('2d'); x.filter = 'grayscale(1)'; x.drawImage(canvas, 0, 0, c.width, c.height);
-                    const { data } = await worker.recognize(c);
-                    for (const w of (data.words || [])) {
-                        if (!w.bbox || !w.text || !w.text.trim()) continue;
-                        words.push({ text: w.text, x0: w.bbox.x0 / k, y0: w.bbox.y0 / k, x1: w.bbox.x1 / k, y1: w.bbox.y1 / k, conf: w.confidence });
-                    }
+                if (weak) {
+                    // drugi sposób: odczyt całego obrazu wieloma skalami, bierzemy lepszy wynik
+                    const pr3 = await meowGenericRead(canvas, worker);
+                    if (meowScore(pr3) > meowScore(pr)) pr = pr3;
                 }
-                const { parts, missing, created } = meowParseWords(meowMergeWords(words));
-                if (!parts.length) { meowSetStatus('Nie znalazłem oznaczeń elementów (R1, C1…). Zrób ostrzejsze zdjęcie albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
-                meowStart(parts, missing, true, created);
+                if (pr.parts.length > 45) { meowSetStatus('To zdjęcie nie wygląda na schemat (za dużo przypadkowych napisów). Przytnij je mocniej do samego schematu (przycisk ✂ Przytnij) albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
+                if (!pr.parts.length) { meowSetStatus('Nie znalazłem oznaczeń elementów (R1, C1…). Spróbuj przyciąć zdjęcie (✂ Przytnij), zrobić je ostrzej albo wpisz listę ręcznie.', true); document.getElementById('meow-list-box').open = true; return; }
+                meowStart(pr.parts, pr.missing, true, pr.created);
             } catch (err) {
                 console.error('M.E.O.W.:', err);
                 meowSetStatus('⚠️ Nie mogę odczytać schematu (bez internetu OCR nie działa). Wpisz listę „R1 1k” w polu poniżej.', true);
@@ -2796,7 +2907,7 @@
         }
         function meowClearAll() {
             if (window.speechSynthesis) speechSynthesis.cancel();
-            meow.steps = []; meow.cur = 0; meow.guess = null; meow.hinted = null; meow.busy = false; meow.speaking = false;
+            meow.steps = []; meow.cur = 0; meow.guess = null; meow.fullCanvas = null; meow.hinted = null; meow.busy = false; meow.speaking = false;
             try { localStorage.removeItem(MEOW_KEY); } catch (e) { /* nic */ }
             document.getElementById('meow-list').value = '';
             document.getElementById('meow-list-box').open = false;
@@ -3045,6 +3156,7 @@
                 <ul><li><b>📷 Zdjęcie schematu</b> - zrób zdjęcie schematu ideowego (ostre, proste, dobre światło).</li>
                 <li><b>🖼 Wgraj plik</b> - obraz schematu (JPG/PNG) albo plik .txt / .csv z listą.</li>
                 <li>Po wczytaniu M.E.O.W. mówi i pisze, <b>od czego zacząć</b>: jak przygotować płytkę, w jakiej kolejności montować i jak połączyć elementy.</li>
+                <li>Po zrobieniu zdjęcia albo wgraniu pliku pojawia się <b>przycinanie</b>: przeciągnij ramkę lub jej rogi tak, żeby został sam schemat, i dotknij „Przytnij i czytaj”. Przycisk <b>✂ Przytnij</b> pozwala przyciąć to samo zdjęcie jeszcze raz.</li>
                 <li><b>🗑 Reset</b> (albo głosem: „reset”) czyści schemat, listę i kroki, żeby zacząć od zera. <b>↺ Od nowa</b> tylko zeruje postęp montażu.</li>
                 <li>Przy każdym kroku M.E.O.W. mówi i pisze <b>po co jest dany element</b> (💡).</li>
                 <li>Pytanie <b>„na czym polega schemat?”</b> (przycisk 💬 albo głosem, także „do czego służy R3?”) uruchamia wyjaśnienie, które M.E.O.W. czyta na głos i pokazuje w ramce.</li>
