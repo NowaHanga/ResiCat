@@ -374,6 +374,7 @@
         #meow-view textarea { width: 100%; box-sizing: border-box; min-height: 110px; background: var(--bg-color); color: var(--text-main); border: 2px solid #33334d; border-radius: 10px; padding: 8px; font: 14px/1.4 monospace; margin-top: 6px; }
         #meow-view details summary { cursor: pointer; color: var(--accent-blue); font-size: 13px; margin-top: 8px; }
         .meow-say { background: var(--bg-color); border-left: 4px solid var(--accent-blue); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.4; min-height: 20px; }
+        .meow-why { margin: 6px 0; font-size: 13px; color: var(--accent-mint); line-height: 1.4; }
         .meow-explain { margin-top: 8px; font-size: 14px; line-height: 1.45; }
         .meow-explain h4 { margin: 10px 0 2px; color: var(--accent-blue); font-size: 14px; }
         .meow-explain p { margin: 0; white-space: normal; }
@@ -684,6 +685,7 @@
             <div class="meow-title">M.E.O.W.<span>kopilot montażu</span></div>
             <div class="meow-load">
                 <label class="mini-btn filebtn">📷 Zdjęcie schematu<input type="file" accept="image/*" capture="environment" hidden onchange="meowLoadFile(this)"></label>
+                <button class="mini-btn" onclick="meowClearAll()">🗑 Reset</button>
                 <label class="mini-btn filebtn">🖼 Wgraj plik<input type="file" accept="image/*,.txt,.csv,text/plain" hidden onchange="meowLoadFile(this)"></label>
             </div>
             <img id="meow-sch" alt="Wgrany schemat" hidden>
@@ -1851,6 +1853,8 @@
         function meowInstruction(s, n) {
             let t = `Krok ${ordNom(n)}. ${meowStepName(s)}, ${meowSpokenValue(s)}. `;
             if (meow.hinted && n === 1) meow.hinted = null;
+            const why = meowPurpose(s, true);
+            if (why) t += 'Po co: ' + why + ' ';
             const wire = meowWiring(s);
             if (wire) t += wire + ' ';
             if (s.kind === 'R') t += 'Pokaż mi rezystor w ramce i powiedz: sprawdź element.';
@@ -1904,6 +1908,25 @@
                 rs.forEach((r, i) => { P[r.ref] = { 1: 'VCC', 2: 'N' + (i + 1) }; P[ds[i].ref] = { A: 'N' + (i + 1), K: 'GND' }; });
                 return P;
             }
+            if (!T.length && !D.length && !S.some(x => x.kind === 'U') && R.length === 2 && S.length === 2) {
+                const [a, b] = [...R].sort((x, y) => idx(x) - idx(y));
+                P[a.ref] = { 1: 'VCC', 2: 'N1' }; P[b.ref] = { 1: 'N1', 2: 'GND' };
+                return P;
+            }
+            const Cs = S.filter(x => x.kind === 'C');
+            if (R.length === 1 && Cs.length === 1 && S.length === 2) {
+                P[R[0].ref] = { 1: 'IN', 2: 'N1' }; P[Cs[0].ref] = { 1: 'N1', 2: 'GND' };
+                return P;
+            }
+            if (T.length === 1 && !D.length && R.length === 4 && Cs.length >= 2 && Cs.length <= 3 && R.every(r => r.num) && Cs.every(c => c.num) && only(['R', 'C', 'T', 'BT'])) {
+                const rs = [...R].sort((a, b) => b.num - a.num), cs = [...Cs].sort((a, b) => a.num - b.num);
+                P[rs[0].ref] = { 1: 'VCC', 2: 'N1' }; P[rs[1].ref] = { 1: 'N1', 2: 'GND' };
+                P[rs[2].ref] = { 1: 'VCC', 2: 'N2' }; P[rs[3].ref] = { 1: 'N3', 2: 'GND' };
+                P[T[0].ref] = { C: 'N2', B: 'N1', E: 'N3' };
+                P[cs[0].ref] = { 1: 'IN', 2: 'N1' }; P[cs[1].ref] = { 1: 'N2', 2: 'OUT' };
+                if (cs[2]) P[cs[2].ref] = { 1: 'N3', 2: 'GND' };
+                return P;
+            }
             return null;
         }
         function meowApplyGuess() {
@@ -1931,8 +1954,16 @@
                         if (s.num) { const m = Math.round(3000 / s.num); if (m >= 1 && m <= 40) t += ` Przy zasilaniu 5 V i czerwonej diodzie płynie około ${mA(m)}.`; }
                         return t;
                     }
+                    const tc = ts.find(x => x.pins && x.pins.C && nets(s).includes(x.pins.C) && nets(s).some(n => MEOW_PLUS.test(n)));
+                    if (tc) return `${s.ref} (${V(s)}) to rezystor kolektora tranzystora ${tc.ref}: zasila kolektor, a zmiany prądu zamienia na zmiany napięcia, czyli na wzmocniony sygnał.`;
+                    const te = ts.find(x => x.pins && x.pins.E && nets(s).includes(x.pins.E) && nets(s).some(n => MEOW_GND.test(n)));
+                    if (te) return `${s.ref} (${V(s)}) to rezystor emitera tranzystora ${te.ref}: stabilizuje punkt pracy i chroni wzmacniacz przed rozjechaniem się od temperatury.`;
+                    const tdiv = ts.find(x => x.pins && x.pins.B && nets(s).includes(x.pins.B) && nets(s).some(n => MEOW_GND.test(n) || MEOW_PLUS.test(n)));
+                    if (tdiv) return `${s.ref} (${V(s)}) wraz z drugim rezystorem tworzy dzielnik, który ustawia napięcie spoczynkowe bazy tranzystora ${tdiv.ref}.`;
                     const t = ts.find(x => x.pins && x.pins.B && nets(s).includes(x.pins.B));
                     if (t) return `${s.ref} (${V(s)}) to rezystor bazy tranzystora ${t.ref}. Ogranicza prąd płynący do bazy, żeby jej nie uszkodzić, a mimo to pozwala sygnałowi sterować tranzystorem.`;
+                    if (nets(s).some(n => MEOW_PLUS.test(n)) && !view.some(x => x.kind === 'T' || x.kind === 'D')) return `${s.ref} (${V(s)}) to rezystor łączący zasilanie z resztą układu: razem z drugim elementem ustala napięcie w punkcie między nimi (górna część dzielnika).`;
+                    if (nets(s).some(n => MEOW_SIGNAL.test(n)) && !view.some(x => x.kind === 'T' || x.kind === 'D')) return `${s.ref} (${V(s)}) to rezystor wejściowy filtru: razem z kondensatorem ogranicza szybkie zmiany sygnału.`;
                     if (nets(s).some(n => MEOW_GND.test(n))) return `${s.ref} (${V(s)}) łączy punkt układu z masą. Zwykle ustala tam napięcie (rezystor ściągający) albo tworzy dzielnik napięcia.`;
                 }
                 return `${s.ref} (${V(s)}) to rezystor: ogranicza prąd. W takich układach jest to zwykle opornik diody LED albo bazy tranzystora, albo część dzielnika napięcia.`;
@@ -1955,6 +1986,7 @@
                     if (load && MEOW_GND.test(P.E)) {
                         return `${base} Tutaj pracuje jak przełącznik: ${sig ? `gdy na ${sig} jest wysoki stan` : 'gdy do bazy trafia wysoki stan'}${rb ? ` (przez ${rb.ref})` : ''}, tranzystor przewodzi i prąd płynie przez diodę ${load.ref}, kolektor i emiter do masy, więc dioda świeci. Gdy sygnał spada do zera, tranzystor się zatyka i dioda gaśnie. Dzięki temu małym prądem sterujesz większym.`;
                     }
+                    if (!load && view.some(x => x.kind === 'R' && x.pins && nets(x).includes(P.C)) && view.some(x => x.kind === 'R' && x.pins && nets(x).includes(P.E))) return `${base} Tutaj wzmacnia sygnał (układ wspólnego emitera): sygnał wchodzi na bazę, a wzmocniony i odwrócony wychodzi z kolektora.`;
                     return `${base} Pracuje tu jako przełącznik albo wzmacniacz: baza jest przy ${P.B}, kolektor przy ${P.C}, emiter przy ${P.E}.`;
                 }
                 return `${base} Najczęściej służy jako przełącznik (włącza diodę lub inne obciążenie) albo jako wzmacniacz sygnału.`;
@@ -1974,6 +2006,26 @@
             if (s.kind === 'BT') return `${s.ref}${s.value ? ' (' + s.value + ')' : ''} to źródło zasilania całego układu.`;
             if (s.kind === 'U') return `${s.ref}${s.value ? ' (' + s.value + ')' : ''} to układ scalony. Sprawdź w jego karcie katalogowej, który pin jest który (pin 1 oznacza kropka lub wcięcie).`;
             return `${s.ref}: złącze lub element pomocniczy.`;
+        }
+
+        // ---------- po co jest element (krótko, do kroku montażu) ----------
+        function meowView() {
+            const S = meow.steps, g = meowGuess(S);
+            return g ? S.map(s => ({ ...s, pins: g[s.ref] || null })) : S;
+        }
+        function meowPurpose(s, sp) {
+            const view = meowView(), v = view.find(x => x.ref === s.ref) || s;
+            const first = t => (t.match(/^.*?[.!?](?=\s|$)/) || [t])[0];
+            if (v.kind === 'D' && meowIsLed(v)) {
+                const t = view.find(x => x.kind === 'T' && x.pins && v.pins && (x.pins.C === v.pins.K || x.pins.C === v.pins.A));
+                return `${v.ref} to wyjście układu: dioda świeci, gdy płynie przez nią prąd${t ? `, a włącza go tranzystor ${t.ref}` : ''}.`;
+            }
+            if (v.kind === 'T') {
+                const r = meowRoleText(v, view, sp);
+                const m = r.match(/Tutaj pracuje jak przełącznik:[^.]*\./);
+                return m ? `${v.ref} to przełącznik: ${m[0].replace('Tutaj pracuje jak przełącznik: ', '')}` : first(r);
+            }
+            return first(meowRoleText(v, view, sp));
         }
 
         // ---------- co robi cały układ ----------
@@ -2002,6 +2054,12 @@
                 what = `To sterownik diody LED tranzystorem. Tranzystor działa jak elektroniczny włącznik: małym sygnałem na bazie (z wejścia, np. z Arduino albo przycisku) włączasz większy prąd, który zasila diodę. Rezystor przy diodzie ogranicza jej prąd, a rezystor przy bazie chroni tranzystor.`;
             } else if (leds.length && !T.length && !U.length) {
                 what = `To układ zasilania ${meowPl(leds.length, 'diody LED', 'diod LED', 'diod LED')}: każda dioda dostaje własny rezystor ograniczający prąd. Gdy podasz zasilanie, diody świecą.`;
+            } else if (T.length === 1 && R.length >= 3 && C.length >= 2) {
+                what = 'To wzmacniacz tranzystorowy w układzie wspólnego emitera. Dzielnik z dwóch rezystorów ustawia napięcie bazy, jeden kondensator wpuszcza sygnał, drugi go wypuszcza, a tranzystor go wzmacnia.';
+            } else if (R.length === 2 && S.length === 2 && !T.length) {
+                what = 'To dzielnik napięcia: dwa rezystory w szeregu dzielą napięcie zasilania. Wyjście bierzesz ze środka między nimi.';
+            } else if (R.length === 1 && C.length === 1 && S.length === 2) {
+                what = 'To filtr dolnoprzepustowy RC: przepuszcza wolne sygnały, a szybkie tłumi.';
             } else if (T.length >= 2 && C.length >= 3) {
                 what = `To wygląda na wzmacniacz tranzystorowy (na przykład sygnału audio). Rezystory ustawiają punkty pracy tranzystorów, kondensatory przenoszą sygnał między stopniami i filtrują zasilanie, a tranzystory wzmacniają sygnał. ${BT.length ? 'Całość zasila bateria.' : ''}`;
             } else if (U.length) {
@@ -2131,7 +2189,7 @@
             const wired = meow.steps.filter(s => s.pins).length;
             const plan = wired ? meowNetPlan() : null;
             if (wired) msg += ` Znam połączenia ${wired} elementów.`;
-            else msg += ' Połączeń ze schematu nie odczytałem, ale powiem, od czego zacząć.';
+            else msg += ' Połączeń ze schematu nie odczytałem (czytam je tylko z kolorowych schematów: zielone lub niebieskie przewody i czerwone symbole, np. EAGLE, KiCad, LTspice). Powiem, od czego zacząć.';
             meowSetStatus(esc(msg) + (wired ? '<br>' + esc(meowNetTable(plan)) : ''), missing.length || unknown);
             if (announce !== false) {
                 meowIntro(true, msg);
@@ -2340,11 +2398,12 @@
         }
         const meowIsGreen = (r, g, b) => g > r + 25 && g > b + 25 && g + r + b < 690;
         const meowIsRed = (r, g, b) => r > g + 35 && r > b + 20;
+        const meowIsBlue = (r, g, b) => b > r + 40 && b > g + 20 && r + g + b < 690;   // przewody np. w LTspice
         function meowIsColored(px) {
             const { W, H, d } = px; let col = 0, ink = 0;
             for (let i = 0; i < W * H; i++) {
                 const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
-                if (r + g + b < 690) { ink++; if (meowIsGreen(r, g, b) || meowIsRed(r, g, b)) col++; }
+                if (r + g + b < 690) { ink++; if (meowIsGreen(r, g, b) || meowIsRed(r, g, b) || meowIsBlue(r, g, b)) col++; }
             }
             return col > 300 && col > 0.2 * ink;
         }
@@ -2471,9 +2530,12 @@
         function meowExtractNets(px, words) {
             const { W, H, d } = px;
             const G = new Uint8Array(W * H), S = new Uint8Array(W * H);
+            let ng = 0, nb = 0;
+            for (let i = 0; i < W * H; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; if (meowIsGreen(r, g, b)) ng++; else if (meowIsBlue(r, g, b)) nb++; }
+            const isWire = nb > ng * 1.5 ? meowIsBlue : meowIsGreen;   // przewody zielone (EAGLE, KiCad) albo niebieskie (LTspice)
             for (let i = 0; i < W * H; i++) {
                 const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
-                if (meowIsGreen(r, g, b)) G[i] = 1; else if (meowIsRed(r, g, b)) S[i] = 1;
+                if (isWire(r, g, b)) G[i] = 1; else if (meowIsRed(r, g, b)) S[i] = 1;
             }
             // kropki łączące (zielone kółka): wąskie linie znikają po erozji
             const core = meowErode(G, W, H, 1);
@@ -2680,6 +2742,7 @@
             card.innerHTML = `<div class="meow-stepno">KROK ${meow.cur + 1} z ${n}${s.done ? ' · ✔ ' + esc(s.how) : ''}</div>
                 <div class="meow-stepname">${esc(meowStepName(s))}</div>
                 <div class="meow-stepval">${esc(meowValueText(s))}</div>
+                <div class="meow-why">💡 ${esc(meowPurpose(s, false))}</div>
                 ${meowWireText(s) ? `<div class="meow-wire">🔌 ${esc(meowWireText(s))}</div>` : ''}
                 ${s.polar ? '<div class="hint" style="text-align:left">⚠ Elektrolit: pasek na obudowie = minus.</div>' : ''}`;
             document.getElementById('meow-code-row').hidden = !needCode;
@@ -2730,6 +2793,22 @@
             meow.cur = nxt; meowSave(); meowRender();
             const s = meow.steps[nxt];
             meowSay(`${prefix ? prefix + ' ' : ''}${prefix ? `Przechodzę do kroku ${ordGen(nxt + 1)}. ` : ''}${meowInstruction(s, nxt + 1)}`, { kind: prefix ? 'ok' : '' });
+        }
+        function meowClearAll() {
+            if (window.speechSynthesis) speechSynthesis.cancel();
+            meow.steps = []; meow.cur = 0; meow.guess = null; meow.hinted = null; meow.busy = false; meow.speaking = false;
+            try { localStorage.removeItem(MEOW_KEY); } catch (e) { /* nic */ }
+            document.getElementById('meow-list').value = '';
+            document.getElementById('meow-list-box').open = false;
+            const img = document.getElementById('meow-sch'); img.hidden = true; img.removeAttribute('src');
+            const ex = document.getElementById('meow-explain'); ex.hidden = true; ex.innerHTML = '';
+            document.getElementById('meow-run').hidden = true;
+            document.getElementById('meow-heard').textContent = '';
+            document.getElementById('meow-code').value = '';
+            meowSetStatus('');
+            document.getElementById('meow-list-steps').innerHTML = ''; document.getElementById('meow-step').innerHTML = '';
+            meowRender();
+            meowBubble('Wyczyszczone. Wgraj zdjęcie schematu albo plik z listą elementów.');
         }
         function meowReset() {
             meow.steps.forEach(s => { s.done = false; s.how = ''; });
@@ -2867,6 +2946,7 @@
         function meowCommand(raw) {
             const t = meowNorm(raw);
             if (!t) return;
+            if (/^(reset|resetuj|wyczysc|wyczysc wszystko|usun schemat|usun wszystko|wyzeruj)$/.test(t) || /reset(uj)? (wszystko|m e o w|meow)|wyczysc (wszystko|schemat)/.test(t)) return meowClearAll();
             if (!meow.steps.length) { meowSay('Najpierw wgraj schemat albo listę elementów.'); return; }
             const pm = t.match(/\b(led|r|c|l|t|d|u|bt)\s*(\d{1,2})\b/);
             if (/do czego sluzy|po co (jest|mi)|jaka (jest )?rola|co robi|wyjasnij|wytlumacz|opisz|co to (jest|za)/.test(t) && pm) return meowExplainPart(pm[1].toUpperCase() + pm[2]);
@@ -2879,7 +2959,7 @@
             if (/wstecz|cofnij|poprzedn/.test(t)) return meowPrev();
             if (/pomin/.test(t)) return meowSkip();
             if (/cisza|wycisz|stop/.test(t)) { if (!meow.mute) meowToggleMute(); return; }
-            if (/od nowa|resetuj/.test(t)) return meowReset();
+            if (/od nowa|zacznij od nowa/.test(t)) return meowReset();
             meowSay('Nie rozumiem. Powiedz: sprawdź element, dalej, powtórz, wstecz, zatwierdź, na czym polega schemat, od czego zacząć albo do czego służy R1.');
         }
         function meowTextCommand() {
@@ -2900,7 +2980,7 @@
                     const alts = [...r].map(a => a.transcript);
                     document.getElementById('meow-heard').textContent = `🎤 „${alts[0]}”`;
                     // wybierz wariant, który jest komendą
-                    meowCommand(alts.find(a => /sprawdz|zatwierdz|dalej|powtorz|wstecz|pomin|cisza|czy to|nastepn|od nowa|polega|wyjasn|wytlum|opisz|dziala|zaczac|polaczyc|sluzy/.test(meowNorm(a))) || alts[0]);
+                    meowCommand(alts.find(a => /sprawdz|zatwierdz|dalej|powtorz|wstecz|pomin|cisza|czy to|nastepn|od nowa|polega|wyjasn|wytlum|opisz|dziala|zaczac|polaczyc|sluzy|reset|wyczysc/.test(meowNorm(a))) || alts[0]);
                 };
                 rec.onerror = e => {
                     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { meow.listening = false; meowMicUi(); meowBubble('Brak zgody na mikrofon. Użyj pola tekstowego.', 'bad'); }
@@ -2965,10 +3045,12 @@
                 <ul><li><b>📷 Zdjęcie schematu</b> - zrób zdjęcie schematu ideowego (ostre, proste, dobre światło).</li>
                 <li><b>🖼 Wgraj plik</b> - obraz schematu (JPG/PNG) albo plik .txt / .csv z listą.</li>
                 <li>Po wczytaniu M.E.O.W. mówi i pisze, <b>od czego zacząć</b>: jak przygotować płytkę, w jakiej kolejności montować i jak połączyć elementy.</li>
+                <li><b>🗑 Reset</b> (albo głosem: „reset”) czyści schemat, listę i kroki, żeby zacząć od zera. <b>↺ Od nowa</b> tylko zeruje postęp montażu.</li>
+                <li>Przy każdym kroku M.E.O.W. mówi i pisze <b>po co jest dany element</b> (💡).</li>
                 <li>Pytanie <b>„na czym polega schemat?”</b> (przycisk 💬 albo głosem, także „do czego służy R3?”) uruchamia wyjaśnienie, które M.E.O.W. czyta na głos i pokazuje w ramce.</li>
                 <li>Odczyt oznaczeń ze zdjęcia (R1, C2, T1…) wymaga internetu przy pierwszym użyciu i <b>nie jest nieomylny</b>. Po odczycie <b>sprawdź listę</b>: w polu „Lista elementów” popraw literówki i braki, po jednym elemencie w linii (np. <b>R1 1k</b>, <b>C2 100nF</b>, <b>T1 BC547</b>) i dotknij „Zbuduj kroki z listy”.</li></ul>
                 <h4>Połączenia ze schematu</h4>
-                <p>Przy <b>kolorowym schemacie</b> (np. z programu EAGLE: zielone przewody, czerwone symbole) M.E.O.W. czyta też połączenia i mówi, <b>co gdzie włożyć</b>: do której szyny (czerwona = zasilanie, niebieska = masa) albo której kolumny płytki stykowej. Kolumna to 5 połączonych dziurek, a każdy węzeł schematu dostaje własną kolumnę. Połączenia są w liście jako <b>R1 120R &gt; 1=VCC 2=N1</b>, <b>LED1 &gt; A=N1 K=GND</b> (A = anoda, K = katoda), <b>T1 BC547 &gt; C=N2 B=N3 E=GND</b>. <b>Zawsze porównaj z własnym schematem</b> i popraw w liście, jeśli coś się nie zgadza. Przy czarno-białych zdjęciach połączeń nie odczytuję: dla prostych układów (LED z rezystorem, LED z tranzystorem) proponuję typowe połączenia i wyraźnie to zaznaczam, a Ty zatwierdzasz je przyciskiem. Inne połączenia dopisz w liście.</p>
+                <p>Przy <b>kolorowym schemacie</b> (zielone albo niebieskie przewody i czerwone symbole, np. EAGLE, KiCad, LTspice) M.E.O.W. czyta też połączenia i mówi, <b>co gdzie włożyć</b>: do której szyny (czerwona = zasilanie, niebieska = masa) albo której kolumny płytki stykowej. Kolumna to 5 połączonych dziurek, a każdy węzeł schematu dostaje własną kolumnę. Połączenia są w liście jako <b>R1 120R &gt; 1=VCC 2=N1</b>, <b>LED1 &gt; A=N1 K=GND</b> (A = anoda, K = katoda), <b>T1 BC547 &gt; C=N2 B=N3 E=GND</b>. <b>Zawsze porównaj z własnym schematem</b> i popraw w liście, jeśli coś się nie zgadza. Przy czarno-białych zdjęciach połączeń nie odczytuję: dla prostych układów (LED z rezystorem, LED z tranzystorem) proponuję typowe połączenia i wyraźnie to zaznaczam, a Ty zatwierdzasz je przyciskiem. Inne połączenia dopisz w liście.</p>
                 <h4>2. Kroki</h4>
                 <p>Elementy są ułożone w sensownej kolejności montażu (rezystory, diody, cewki, kondensatory, tranzystory, elektrolity, złącza, zasilanie). Aktualny krok jest podświetlony. Dotknij dowolnego kroku, by do niego przejść. M.E.O.W. czyta każdy krok na głos po polsku. <b>🔇</b> wycisza głos, <b>🔁 Powtórz</b> czyta krok jeszcze raz.</p>
                 <h4>3. Sprawdzanie elementu kamerą</h4>
